@@ -8,7 +8,7 @@ const DisappearingCard = (props) => {
         return () => clearTimeout(timer);
     }, []);
 
-    let classNames = "termCard";
+    let classNames = "old termCard";
     classNames += props.direction;
 
     const termComp = <span>{props.term}</span>;

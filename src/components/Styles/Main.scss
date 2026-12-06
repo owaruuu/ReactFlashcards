@@ -1492,10 +1492,11 @@
 }
 
 .termCardDiv {
+    display: inline-grid;
     max-width: 935px;
     width: 80vw;
     // height: 40vh;
-    height: 350px;
+    min-height: 350px;
     position: relative;
 
     @media (min-width: 768px) {
@@ -1503,8 +1504,12 @@
         height: 400px;
     }
 
-    .termCard {
+    .old {
         position: absolute;
+    }
+
+    .termCard {
+        // position: absolute;
         top: 0;
         right: 0;
         bottom: 0;
@@ -1573,6 +1578,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
+            gap: 15px;
 
             @media (min-width: 768px) {
                 flex-direction: row;

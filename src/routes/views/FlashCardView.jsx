@@ -180,6 +180,7 @@ const FlashCardView = () => {
                         answerFunction={handleClick}
                         flipped={flip}
                         state={null}
+                        old
                     />
                     {disappearingCards}
                 </div>

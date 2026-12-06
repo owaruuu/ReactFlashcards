@@ -33,6 +33,7 @@ const NormalTermCard = (props) => {
             espSentence={espSentence}
             japSentence={japSentence}
             level={levelsInfo?.[termId]}
+            old
         />
     );
 };
