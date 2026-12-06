@@ -110,3 +110,49 @@ directions, powered by a shared term-selection function.
 - Minimum 1-day gap: when selecting terms, check both directions'
   availability per term; if a term was practiced today in one direction,
   exclude it from the other direction's candidate set.
+
+---
+
+## P-003 — Drop the external SCSS-to-CSS conversion, feed SCSS to Vite directly
+
+**Goal:** eliminate the compiled `.css` / `.css.map` artifacts and have Vite
+compile the `.scss` files itself, so styles are always up to date without an
+external watcher.
+
+**Context / current state (verified):**
+- There are 15 `.scss` files, each with a compiled `.css` + `.css.map`
+  sibling sitting in the source tree (external watcher output — the css.map
+  sources list includes the `.css` itself, typical of the VS Code Live Sass
+  Compiler).
+- Components import the **compiled `.css`**, not the `.scss` — so a SCSS
+  edit does not reach the app until the external watcher recompiles.
+  Affected imports: `App.css`, `Styles/Homepage.css`, `Main.css`,
+  `Header.css`, `Forms.css`, `LectureList.css`, `LectureButton.css`,
+  `UserPanelView.css`, `TermOptions.css`, `TermOptionButtonIcon.css`,
+  `LectureScreen.css`, `ReviewScreen.css`, `OptionsModal.css`,
+  `DismissableBanner/styles/styles.css`.
+- `sass` is NOT installed: it only appears in package-lock.json as Vite's
+  optional peer dependency. That is why Vite currently ignores the `.scss`
+  files.
+- Handwritten CSS that must NOT be deleted: `src/Fonts.css`, the
+  `bootstrap/dist/css/bootstrap.min.css` import, and the TestScreen
+  `*.module.css` files (they have no `.scss` siblings).
+
+**Answer to "do I need to change vite version":** No. Vite 8 supports SCSS
+natively; the only missing piece is the compiler package. `npm i -D sass`
+(or `sass-embedded`) is enough.
+
+**Plan:**
+
+- [ ] Add `sass` as a devDependency (Vite stays at ^8.1.0, no config change
+  expected).
+- [ ] Switch the 14 component/route `.css` imports that have an `.scss`
+  sibling to import the `.scss` file directly.
+- [ ] Delete the generated `.css` and `.css.map` files next to every
+  `.scss` (15 pairs), keeping the handwritten CSS listed above.
+- [ ] Run `npm run dev` and `npm run build`; verify visual parity (theme
+  colors come from `Styles/_Theme.scss` via `@import` in each file).
+- [ ] Decision point: the `.scss` files use `@import` for the theme, which
+  modern dart-sass deprecates in favor of `@use`. Either accept the
+  deprecation warnings for now or migrate the imports to `@use` as part of
+  this plan.
