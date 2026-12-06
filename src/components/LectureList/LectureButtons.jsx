@@ -14,6 +14,8 @@ const LectureButtons = (props) => {
         dataObject,
         progressObject,
         isKanjiView,
+        lectures: baseLectures,
+        emptyMessage,
     } = props;
 
     // old code to show the amount of starred terms in each lecture button.
@@ -30,19 +32,19 @@ const LectureButtons = (props) => {
         }
     }
 
+    const defaultLectures = isKanjiView
+        ? filledLectures?.filledKanjiSets
+        : filledLectures?.filledLectures;
+
     let filteredLectures = [];
 
     if (filters.length > 0) {
         filteredLectures = filterLectures(
             filters,
-            isKanjiView
-                ? filledLectures?.filledKanjiSets
-                : filledLectures?.filledLectures,
+            baseLectures ?? defaultLectures,
         );
     } else {
-        filteredLectures = isKanjiView
-            ? filledLectures?.filledKanjiSets
-            : filledLectures?.filledLectures;
+        filteredLectures = baseLectures ?? defaultLectures;
     }
 
     const sortedLectures = sortLectures(orderingState, filteredLectures);
@@ -75,7 +77,7 @@ const LectureButtons = (props) => {
         lectureButtons
     ) : (
         <div className="noLecturesMessage">
-            No hay lecciones que coincidan con los filtros
+            {emptyMessage || "No hay lecciones que coincidan con los filtros"}
         </div>
     );
 };

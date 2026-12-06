@@ -43,6 +43,7 @@ import KanjiSetsListView from "./routes/views/KanjiSetsListView";
 import KanjisListView from "./routes/views/KanjisListView";
 import { version } from "./utils/version.js";
 import LecturesRoute from "./routes/LecturesRoute.jsx";
+import FavoritesView from "./components/LectureList/FavoritesView";
 
 const router = createBrowserRouter([
     {
@@ -72,6 +73,10 @@ const router = createBrowserRouter([
                         element: <LectureListView />,
                         //ya tiene las lecciones gratis
                         //spinner para las extras
+                    },
+                    {
+                        path: "favorites",
+                        element: <FavoritesView />,
                     },
                     {
                         path: "kanji",
@@ -172,6 +177,10 @@ const router = createBrowserRouter([
             {
                 path: "/login",
                 element: <LoggedOutRoute element={<Login />} />,
+            },
+            {
+                path: "/favorites",
+                element: <Navigate to="/lectures/favorites" replace />,
             },
             {
                 path: "/register",

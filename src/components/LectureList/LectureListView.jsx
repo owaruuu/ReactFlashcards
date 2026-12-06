@@ -4,6 +4,7 @@ import { AppContext } from "../../context/AppContext";
 import { useOutletContext } from "react-router-dom";
 import LectureButtons from "./LectureButtons";
 import BackToTopButton from "../Buttons/BackToTopButton";
+import FavoritesButton from "../Buttons/FavoritesButton";
 import Spinner from "react-bootstrap/Spinner";
 import DismissableBanner from "../DismissableBanner/DismissableBanner";
 import ReorderButton from "./components/ReorderButton";
@@ -158,6 +159,8 @@ const LectureListView = ({ isKanjiView = false }) => {
             <div className="backToTopDiv">
                 <BackToTopButton />
             </div>
+
+            <FavoritesButton />
         </div>
     );
 };

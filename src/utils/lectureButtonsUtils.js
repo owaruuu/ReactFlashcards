@@ -79,3 +79,57 @@ function getLastReviewedTime(lecture, lang) {
     const lastReviewed = lecture[`${lang}_session`]?.lastReviewed;
     return lastReviewed ? new Date(lastReviewed).getTime() : null;
 }
+
+/**
+ * Returns a comparator that ranks lectures by how much attention they need:
+ * first by the amount of terms available to study right now (descending,
+ * both directions combined), then by the oldest last-reviewed date
+ * (ascending, never-studied lectures first). Used as the default ordering
+ * of the favorites screen.
+ * @param {*} amountMap map of lectureId -> { aAmount, bAmount }
+ * @returns
+ */
+export function byAttention(amountMap) {
+    function comparator(a, b) {
+        const availableA = getAvailableTerms(amountMap, a.lectureId);
+        const availableB = getAvailableTerms(amountMap, b.lectureId);
+
+        if (availableA > availableB) return -1;
+        if (availableA < availableB) return 1;
+
+        const lastA = getOldestLastReviewed(a);
+        const lastB = getOldestLastReviewed(b);
+
+        // never-studied lectures are the most urgent
+        if (lastA === null && lastB === null) return 0;
+        if (lastA === null) return -1;
+        if (lastB === null) return 1;
+
+        if (lastA < lastB) return -1;
+        if (lastA > lastB) return 1;
+
+        return 0;
+    }
+
+    return comparator;
+}
+
+function getAvailableTerms(amountMap, lectureId) {
+    const entry = amountMap?.[lectureId];
+    if (!entry) return 0;
+    return entry.aAmount + entry.bAmount;
+}
+
+/**
+ * Returns the oldest last-reviewed time between both study directions,
+ * or null if the lecture was never studied in either direction.
+ */
+function getOldestLastReviewed(lecture) {
+    const japanese = getLastReviewedTime(lecture, "japanese");
+    const spanish = getLastReviewedTime(lecture, "spanish");
+
+    if (japanese === null) return spanish;
+    if (spanish === null) return japanese;
+
+    return Math.min(japanese, spanish);
+}
