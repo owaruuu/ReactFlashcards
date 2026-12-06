@@ -5,6 +5,21 @@ the same numeric version; numeric bumps reset the letter to `-a` for real
 features/fixes. `package.json` holds the numeric version; `src/utils/version.js`
 holds the full versioned string shown in the console.
 
+## 0.3.1-b — 2026-12-06
+
+- dropped the external SCSS-to-CSS conversion: `sass` installed as a
+  devDependency and Vite now compiles the `.scss` files directly
+- migrated all theme imports from `@import` to `@use ".../Styles/Theme"
+  as *` (dart-sass modern syntax, no deprecation warnings)
+- switched all component/route style imports to the `.scss` sources and
+  deleted the 14 generated `.css` / `.css.map` artifact pairs (handwritten
+  CSS kept: `Fonts.css`, bootstrap, TestScreen modules)
+- moved the floating favorites button styles into `LectureList.scss`,
+  using the `$stripes-orange` theme variable instead of a hardcoded color
+- fixed kanji write practice view in mobile, removed `position: absolute` and fixed height.
+- added new 'old' class to maintain the `position: absolute` for old flashcards  
+- move  `.bookmarkIcon` class to `main.scss` so its applied globally
+
 ## 0.3.1-a — 2026-12-06
 
 - new favorites screen at `/lectures/favorites` (with a `/favorites`
