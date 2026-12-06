@@ -186,3 +186,22 @@
         // max-width: 1024px;
     }
 }
+
+.floatingFavoritesButton {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    background: $stripes-orange;
+    color: white;
+    font-size: 26px;
+}

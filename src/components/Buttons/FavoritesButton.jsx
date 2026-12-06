@@ -13,29 +13,12 @@ const FavoritesButton = () => {
     return (
         <button
             type="button"
+            className="floatingFavoritesButton"
             title={title}
             aria-label={title}
             onClick={() =>
                 navigate(onFavorites ? "/lectures" : FAVORITES_PATH)
             }
-            style={{
-                position: "fixed",
-                bottom: "24px",
-                right: "24px",
-                zIndex: 1000,
-                width: "56px",
-                height: "56px",
-                borderRadius: "50%",
-                border: "none",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.4)",
-                background: "#e06c1f",
-                color: "white",
-                fontSize: "26px",
-            }}
         >
             {onFavorites ? <FaArrowLeft /> : <FaStarOfLife />}
         </button>
