@@ -5,6 +5,23 @@ the same numeric version; numeric bumps reset the letter to `-a` for real
 features/fixes. `package.json` holds the numeric version; `src/utils/version.js`
 holds the full versioned string shown in the console.
 
+## 0.3.1-a — 2026-12-06
+
+- new favorites screen at `/lectures/favorites` (with a `/favorites`
+  redirect): bookmarked lectures reusing the same filters, ordering
+  controls, and lecture buttons
+- floating star button in the lower right corner: navigates to the
+  favorites screen, shows a back arrow when inside it
+- favorites list is ordered by "needs attention" by default (available
+  terms first, oldest/never-studied lectures as tie-break, `byAttention`)
+- removed the favoritos filter from the lectures screen, replaced by the
+  dedicated favorites screen
+- `LectureButtons` accepts a pre-filtered lecture list and a custom empty
+  message
+- tooling: pinned Node to 24.22.3, added the versioning workflow
+  (CHANGELOG + AGENTS bump procedure) and the `TODO.md` plan tracker
+  (P-001, P-002, P-003)
+
 ## 0.3.0-a — 2026-10-22
 
 - improve lectures permissions flow
