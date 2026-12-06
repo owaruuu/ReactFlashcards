@@ -36,14 +36,19 @@ the most attention first to the one that needs it least.
 
 **Plan:**
 
-- [ ] Add the `/favorites` route.
-- [ ] Build the floating star button (lower right corner, navigates to
+- [x] Add the `/favorites` route. (implemented as `/lectures/favorites` with
+  a `/favorites` redirect)
+- [x] Build the floating star button (lower right corner, navigates to
   `/favorites`).
-- [ ] Build the favorites screen: list of bookmarked lectures reusing the
+- [x] Build the favorites screen: list of bookmarked lectures reusing the
   filters, ordering controls, and lecture buttons.
-- [ ] Order the list by "needs attention" using the shared due-date + level
-  scoring (with P-002's function/logic).
-- [ ] Verify with `npm run build` after each structural step.
+- [x] Order the list by "needs attention" using the shared due-date + level
+  scoring (with P-002's function/logic). (first pass: `byAttention` in
+  `lectureButtonsUtils.js`; to be absorbed by P-002's shared function)
+- [x] Verify with `npm run build` after each structural step.
+
+Status: DONE (v0.3.1-a, 06/12/2026). The favoritos filter was removed from
+the lectures screen as part of this item.
 
 ---
 
