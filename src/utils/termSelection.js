@@ -1,5 +1,6 @@
 import { isAvailable, ONE_HOUR } from "./dateUtils";
 import { levelToHours } from "./sessionUtils";
+import { shuffleArray } from "./utils";
 
 export const MAX_SESSION_SIZE = 30;
 
@@ -86,12 +87,23 @@ function studiedWithin24h(levelsEntry) {
         return false;
     }
 
-    const nextDate = new Date(levelsEntry.nextDate).getTime();
-    const studiedAt =
-        nextDate - levelToHours(levelsEntry.level - 1) * ONE_HOUR;
+    const studiedAt = getStudiedAt(levelsEntry);
+    return new Date().getTime() - studiedAt <= 24 * ONE_HOUR;
+}
 
-    const now = new Date().getTime();
-    return now - studiedAt <= 24 * ONE_HOUR;
+/**
+ * Reconstructs (approximately) when the term was last studied in a
+ * direction: studiedAt ~= nextDate - levelToHours(level - 1). A direction
+ * that was never studied returns -Infinity, so it always counts as the
+ * "oldest" when comparing study times.
+ */
+function getStudiedAt(levelsEntry) {
+    if (!levelsEntry) {
+        return -Infinity;
+    }
+
+    const nextDate = new Date(levelsEntry.nextDate).getTime();
+    return nextDate - levelToHours(levelsEntry.level - 1) * ONE_HOUR;
 }
 
 /**
@@ -151,4 +163,142 @@ export function countSmartStudyTerms(lectures) {
     });
 
     return { total, available };
+}
+
+/**
+ * Builds the item list for a combined-direction session: scans the term
+ * pool of every lecture and returns up to MAX_SESSION_SIZE items shaped
+ * { termId, lectureId, direction }, shuffled.
+ *
+ * A term enters the session once, in ONE direction:
+ * - the direction must be pickable: not muted in that direction and due
+ *   (never studied or nextDate already passed)
+ * - the term must not have been practiced in ANY direction within the
+ *   last 24 hours (same-day exclusion)
+ * - when both directions are pickable, the one studied longest ago wins
+ *   (never-studied counts as the oldest; a tie falls to japanese)
+ *
+ * Items are ordered by urgency before the cap: never-studied first, then
+ * lowest level, then oldest next review date.
+ *
+ * @param {*} lectures array of filled lectures (with termList and the
+ *   japanese/spanish terms levels and data maps)
+ * @returns array of { termId, lectureId, direction } items
+ */
+export function selectCombinedSessionItems(lectures) {
+    const candidates = collectCandidates(lectures);
+
+    const items = candidates
+        .toSorted(byCandidateUrgency)
+        .slice(0, MAX_SESSION_SIZE)
+        .map(({ termId, lectureId, direction }) => {
+            return { termId, lectureId, direction };
+        });
+
+    return shuffleArray(items);
+}
+
+function collectCandidates(lectures) {
+    const candidates = [];
+
+    lectures.forEach((lecture) => {
+        const japaneseLevels = lecture.japanese_terms_levels ?? {};
+        const spanishLevels = lecture.spanish_terms_levels ?? {};
+        const japaneseData = lecture.japanese_terms_data ?? {};
+        const spanishData = lecture.spanish_terms_data ?? {};
+
+        lecture.termList?.forEach((term) => {
+            const japaneseMuted = japaneseData[term.id] === "muted";
+            const spanishMuted = spanishData[term.id] === "muted";
+
+            const japaneseDue =
+                !japaneseMuted && isDirectionDue(japaneseLevels[term.id]);
+            const spanishDue =
+                !spanishMuted && isDirectionDue(spanishLevels[term.id]);
+
+            if (!japaneseDue && !spanishDue) {
+                return;
+            }
+
+            //same-day exclusion: practiced in any direction within 24h
+            if (
+                studiedWithin24h(japaneseLevels[term.id]) ||
+                studiedWithin24h(spanishLevels[term.id])
+            ) {
+                return;
+            }
+
+            const direction = chooseDirection(
+                japaneseDue,
+                spanishDue,
+                japaneseLevels[term.id],
+                spanishLevels[term.id],
+            );
+
+            candidates.push({
+                termId: term.id,
+                lectureId: lecture.lectureId,
+                direction: direction,
+                levelsEntry:
+                    direction === "japanese"
+                        ? japaneseLevels[term.id]
+                        : spanishLevels[term.id],
+            });
+        });
+    });
+
+    return candidates;
+}
+
+/**
+ * Picks the study direction for a term: the only due direction wins;
+ * when both are due, the one studied longest ago wins (never-studied
+ * counts as the oldest, tie falls to japanese).
+ */
+function chooseDirection(japaneseDue, spanishDue, japaneseEntry, spanishEntry) {
+    if (japaneseDue && !spanishDue) {
+        return "japanese";
+    }
+
+    if (!japaneseDue && spanishDue) {
+        return "spanish";
+    }
+
+    return getStudiedAt(japaneseEntry) <= getStudiedAt(spanishEntry)
+        ? "japanese"
+        : "spanish";
+}
+
+/**
+ * Urgency order for session items: never-studied first, then lowest
+ * level, then oldest next review date.
+ */
+function byCandidateUrgency(a, b) {
+    if (!a.levelsEntry && !b.levelsEntry) {
+        return 0;
+    }
+
+    if (!a.levelsEntry) {
+        return -1;
+    }
+
+    if (!b.levelsEntry) {
+        return 1;
+    }
+
+    if (a.levelsEntry.level < b.levelsEntry.level) {
+        return -1;
+    } else if (a.levelsEntry.level > b.levelsEntry.level) {
+        return 1;
+    }
+
+    if (new Date(a.levelsEntry.nextDate) < new Date(b.levelsEntry.nextDate)) {
+        return -1;
+    } else if (
+        new Date(a.levelsEntry.nextDate) > new Date(b.levelsEntry.nextDate)
+    ) {
+        return 1;
+    }
+
+    return 0;
 }

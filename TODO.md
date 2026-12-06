@@ -92,8 +92,16 @@ directions, powered by a shared term-selection function.
   shared function that takes a term list (one implementation, reused
   everywhere). (`src/utils/termSelection.js` — `selectSmartTerms`,
   `byStudyUrgency`, `MAX_SESSION_SIZE`)
-- [ ] Extend the selection to consider both directions: order by due-date
+- [x] Extend the selection to consider both directions: order by due-date
   and level across `japones` and `spanish` session state, pick the first 30.
+  (`selectCombinedSessionItems` — output items
+  `{ termId, lectureId, direction }`, capped at 30 and shuffled; direction
+  rule when both are due = studied longest ago, never-studied counts as
+  oldest, tie falls to japanese; 24h same-day hold reconstructed from
+  `studiedAt ~= nextDate - levelToHours(level - 1)`. Covered by
+  `src/utils/termSelection.test.js` — 11 tests. Note: jest had been
+  dropped in the audit pass; reinstalled jest + jsdom env + babel
+  commonjs plugin.)
 - [ ] Enforce the exclusion rule: a term practiced in one direction is not
   selected in the other direction in the same session (and not for at least
   a day).
@@ -105,12 +113,20 @@ directions, powered by a shared term-selection function.
   a single lecture; the button stays disabled until the session rework
   below lands)
 - [ ] Keep the separate direction buttons as the advanced mode.
-- [ ] Rework session storage: today an active session is ONE lecture's
-  `{lang}_session` attribute (written via `useCreateSessionMutation` with
-  an optimistic cache update) and the review screen reads it through
-  `useParams().lang` (`ReviewView.jsx`). A combined session over several
-  lectures needs its own storage not tied to one lecture or one direction
-  (global active session context vs a new attribute — decide there).
+- [ ] Rework session storage (DECIDED: server-side; the learner implements
+  the backend changes in cognito-server): today an active session is ONE
+  lecture's `{lang}_session` attribute (written via
+  `useCreateSessionMutation` with an optimistic cache update) and the
+  review screen reads it through `useParams().lang` (`ReviewView.jsx`).
+  The combined session needs its own user-level storage not tied to one
+  lecture or one direction.
+- [ ] Combined-session routes: `/lectures/favorites/combined/study-session`
+  for the favorites screen, and `/lectures/{lecture-id}/combined/
+  study-session` for combined sessions started from a single lecture.
+- [ ] Deferred: a combined session should also remove its terms from any
+  `{lang}_session` they are already in (needs a transactional write on the
+  backend). For now terms already in a session show it in the UI and can
+  be skipped.
 - [ ] Extend the review screen to render mixed-direction, multi-lecture
   sessions, writing level/`nextDate` results for the direction actually
   practiced on each term (never both).
