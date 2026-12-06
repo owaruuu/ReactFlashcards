@@ -1,0 +1,112 @@
+# TODO
+
+New work tracker for this project, separate from the big refactor plan (which
+lives in `refactor-notes/`). Add features/ideas here as short plans with
+checkboxes; tick items as they are completed.
+
+**Item IDs:** every item gets a `P-###` id (P for plan), assigned in order,
+so plans can be referenced easily in conversation.
+
+---
+
+## P-001 — Favorites focus screen
+
+**Goal:** a dedicated `/favorites` screen where the user focuses on the
+lectures they care about. The list is presented from the lecture that needs
+the most attention first to the one that needs it least.
+
+**Context / problem:**
+- The lectures list grows too large, so the `favoritos` filter was added
+  (`src/utils/lectureButtonsUtils.js` — `filterLectures`, and the checkbox in
+  `src/components/LectureList/components/FilterContainer.jsx`) to show only
+  bookmarked lectures.
+- Even the favorites list can grow big and it is hard to pick what to study.
+  The screen should answer "what do I study next" by ordering itself.
+
+**Design:**
+- Floating star button in the lower right corner → navigates to `/favorites`.
+- `/favorites` shows the bookmarked lectures (`bookmarked` flag) using the
+  same filters and ordering controls as the lectures screen, and the same
+  lecture buttons, so each lecture stays directly accessible.
+- The list is ordered by "needs attention": lectures whose terms are the
+  most due / lowest level come first. The ranking derives from the same
+  due-date + level scoring that powers the smart study selection (P-002).
+- The smart study button (P-002) lives on this screen too, passing ALL the
+  favorites' words as the candidate term list.
+
+**Plan:**
+
+- [ ] Add the `/favorites` route.
+- [ ] Build the floating star button (lower right corner, navigates to
+  `/favorites`).
+- [ ] Build the favorites screen: list of bookmarked lectures reusing the
+  filters, ordering controls, and lecture buttons.
+- [ ] Order the list by "needs attention" using the shared due-date + level
+  scoring (with P-002's function/logic).
+- [ ] Verify with `npm run build` after each structural step.
+
+---
+
+## P-002 — Smart study sessions (combined directions)
+
+**Goal:** one button that builds a study session combining both study
+directions, powered by a shared term-selection function.
+
+**Context / problem:**
+- Today the app studies in one direction per session: `japones`
+  (japanese -> spanish) or `spanish` (spanish -> japanese).
+- That means a user can recognize a word when reading it in japanese but
+  blank out when seeing the spanish side and trying to produce the japanese.
+- Sessions of a single direction "kinda force" the user to stick to one
+  direction and not practice the other.
+- The app is spaced-repetition based: if a word already appeared in one
+  direction today, seeing it in the other direction would be too easy — the
+  second direction must not repeat the word for at least a day.
+
+**Design:**
+- New shared selection function: receives a list of terms, orders them by
+  due-date and level using BOTH directions, and picks the first 30 to start
+  a session (max session size logic now in
+  `src/components/LectureScreen/TermListView/SessionControls.jsx`,
+  `MAX_SESSION_SIZE = 30`).
+- Where the term list comes from:
+  - Lecture screen -> only that lecture's words.
+  - Favorites screen -> all the favorites' words (the smart sets idea,
+    absorbed here).
+- One smart study button starts the combined session on both screens.
+- Hide the existing 'new study session' button in the lecture screen to
+  funnel users to the new combined button.
+- A word that appears in one direction cannot appear in the other direction
+  in the same session, and not for at least a day.
+- Advanced mode: keep the existing separate direction buttons available for
+  users who want to focus on one particular direction.
+
+**Plan:**
+
+- [ ] Extract the term-selection logic out of `SessionControls.jsx` into a
+  shared function that takes a term list (one implementation, reused
+  everywhere).
+- [ ] Extend the selection to consider both directions: order by due-date
+  and level across `japones` and `spanish` session state, pick the first 30.
+- [ ] Enforce the exclusion rule: a term practiced in one direction is not
+  selected in the other direction in the same session (and not for at least
+  a day).
+- [ ] Add the combined smart study button to the lecture screen and hide the
+  old 'new study session' button there.
+- [ ] Add the combined smart study button to the favorites screen (term list
+  = all favorites' words).
+- [ ] Keep the separate direction buttons as the advanced mode.
+- [ ] Verify with `npm run build` after each structural step.
+
+**Open questions / risks:**
+- Level and next-date state is calculated per direction (`japones_session`,
+  `spanish_session` with their own `lastReviewed`/`nextDate`). A mixed
+  session must update each term's state for the direction actually
+  practiced — never both. This is the main place the existing study-time
+  calculations could break (session result mutation assumes one direction).
+- Brand-new words (level 0) are always "due" in both directions and have no
+  history to prefer either — need a deterministic rule for which direction a
+  new word starts in (default `japones`?).
+- Minimum 1-day gap: when selecting terms, check both directions'
+  availability per term; if a term was practiced today in one direction,
+  exclude it from the other direction's candidate set.
