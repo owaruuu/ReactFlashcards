@@ -7,16 +7,10 @@
 export function filterLectures(filters, lectures) {
     let filteredLectures = [];
 
-    if (filters.includes("favoritos")) {
-        filteredLectures = lectures.filter((lecture) => {
-            return lecture.bookmarked;
-        });
-    } else {
-        filteredLectures = lectures.filter((lecture) => {
-            return filters.includes(lecture.lectureGroup);
-        });
-    }
-
+    filteredLectures = lectures.filter((lecture) => {
+        return filters.includes(lecture.lectureGroup);
+    });
+    
     return filteredLectures;
 }
 
