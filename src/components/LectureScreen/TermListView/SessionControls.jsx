@@ -11,14 +11,13 @@ import {
 } from "../../../utils/utils";
 import { getComingTerms } from "../../../utils/sessionUtils";
 import { isAvailable, ONE_HOUR } from "../../../utils/dateUtils";
+import { selectSmartTerms } from "../../../utils/termSelection";
 import { useNavigate } from "react-router-dom";
 import { ReactSVG } from "react-svg";
 import ComingTerms from "../ComingTerms/ComingTerms.jsx";
 import PengiTelescopeSvg1 from "../../../svg/pengi transparente for export.svg";
 import PengiTelescopeSvg2 from "../../../svg/pengi transparente 2 for export.svg";
 import PengiCorriendoSvg from "../../../svg/pengi corriendo transparente 1.svg";
-
-const MAX_SESSION_SIZE = 30;
 
 const SessionControls = ({
     language,
@@ -117,9 +116,9 @@ const SessionControls = ({
             showMuted: false,
         };
 
-        const terms = filterAndOrderElements();
+        const sessionTerms = selectSmartTerms(terms, levelsData, termsData);
         const termsIds = [];
-        terms.forEach((term) => {
+        sessionTerms.forEach((term) => {
             termsIds.push(term.id);
         });
 
@@ -130,81 +129,6 @@ const SessionControls = ({
         };
 
         onNewSessionCreate(language, newValue);
-    }
-
-    //TODO: cambiar logica para staging, debe calcular diferente basandose en 'nextDate'
-    function filterAndOrderElements() {
-        const clonedTerms = JSON.parse(JSON.stringify(terms));
-
-        //filtrar elementos, sacando los elementos que ya estudie 'hoy', y esten muteados
-        const filteredTerms = clonedTerms.filter((term) => {
-            const isTermAvailable = isAvailable(
-                levelsData?.[term.id]?.nextDate,
-            );
-            return termsData[term.id] !== "muted" && isTermAvailable;
-        });
-
-        if (clonedTerms.length <= MAX_SESSION_SIZE) {
-            return filteredTerms;
-        }
-
-        if (!levelsData) {
-            return filteredTerms.slice(0, MAX_SESSION_SIZE);
-        }
-
-        //TODO: cambiar logica para staging, debe calcular diferente basandose en 'nextDate' y 'level'
-        //ordenar elementos por fecha de estudio, dejando los elementos mas viejos primero (los que estudia hace mas tiempo)
-        //ordenar elementos por puntaje, dejando los elementos con menor puntaje
-        const orderedTerms = filteredTerms.toSorted(sortByDateAndPoints);
-
-        //elegir maximo 30
-        return orderedTerms.slice(0, MAX_SESSION_SIZE);
-    }
-
-    function sortByDateAndPoints(a, b) {
-        //ASC is default
-        //1 mantiene igual el orden
-        //-1 los cambia de posicion
-
-        //No hay informacion para ambos terminos, mantengo el orden
-        if (!levelsData[a.id] && !levelsData[b.id]) {
-            return 0;
-        }
-
-        const aDate = levelsData[a.id]?.nextDate;
-        const aLevel = levelsData[a.id]?.level;
-
-        const bDate = levelsData[b.id]?.nextDate;
-        const bLevel = levelsData[b.id]?.level;
-
-        //significa que nunca he estudiado el termino A
-        //mantengo orden
-        if (!levelsData[a.id]) {
-            return -1;
-        }
-
-        //significa que nunca he estudiado el termino B
-        //cambio el orden
-        if (!levelsData[b.id]) {
-            return 1;
-        }
-
-        const aDateObject = new Date(aDate);
-        const bDateObject = new Date(bDate);
-
-        if (aLevel < bLevel) {
-            return -1;
-        } else if (aLevel > bLevel) {
-            return 1;
-        }
-
-        if (aDateObject < bDateObject) {
-            return -1;
-        } else if (aDateObject > bDateObject) {
-            return 1;
-        }
-
-        return 0;
     }
 
     function onAllButMutedSessionClick() {

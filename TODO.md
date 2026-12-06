@@ -88,9 +88,10 @@ directions, powered by a shared term-selection function.
 
 **Plan:**
 
-- [ ] Extract the term-selection logic out of `SessionControls.jsx` into a
+- [x] Extract the term-selection logic out of `SessionControls.jsx` into a
   shared function that takes a term list (one implementation, reused
-  everywhere).
+  everywhere). (`src/utils/termSelection.js` — `selectSmartTerms`,
+  `byStudyUrgency`, `MAX_SESSION_SIZE`)
 - [ ] Extend the selection to consider both directions: order by due-date
   and level across `japones` and `spanish` session state, pick the first 30.
 - [ ] Enforce the exclusion rule: a term practiced in one direction is not
@@ -99,8 +100,24 @@ directions, powered by a shared term-selection function.
 - [ ] Add the combined smart study button to the lecture screen and hide the
   old 'new study session' button there.
 - [ ] Add the combined smart study button to the favorites screen (term list
-  = all favorites' words).
+  = all favorites' words). (section done: sits between the filters and the
+  list, counts available terms across ALL filtered favorites — never picks
+  a single lecture; the button stays disabled until the session rework
+  below lands)
 - [ ] Keep the separate direction buttons as the advanced mode.
+- [ ] Rework session storage: today an active session is ONE lecture's
+  `{lang}_session` attribute (written via `useCreateSessionMutation` with
+  an optimistic cache update) and the review screen reads it through
+  `useParams().lang` (`ReviewView.jsx`). A combined session over several
+  lectures needs its own storage not tied to one lecture or one direction
+  (global active session context vs a new attribute — decide there).
+- [ ] Extend the review screen to render mixed-direction, multi-lecture
+  sessions, writing level/`nextDate` results for the direction actually
+  practiced on each term (never both).
+- [ ] The favorites screen can trigger session creation with a cold
+  per-lecture query cache; the create-session mutation does optimistic
+  updates against that cache, so the new flow needs seeding from the
+  global query or a different write path.
 - [ ] Verify with `npm run build` after each structural step.
 
 **Open questions / risks:**

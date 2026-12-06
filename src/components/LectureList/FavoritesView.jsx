@@ -7,10 +7,12 @@ import BackToTopButton from "../Buttons/BackToTopButton";
 import FavoritesButton from "../Buttons/FavoritesButton";
 import ReorderButton from "./components/ReorderButton";
 import FilterContainer from "./components/FilterContainer";
+import SmartStudySection from "./SmartStudySection";
 import { FaStarOfLife } from "react-icons/fa6";
 
 import {
     byAttention,
+    filterLectures,
     sortLectures,
 } from "../../utils/lectureButtonsUtils.js";
 
@@ -27,11 +29,24 @@ const FavoritesView = () => {
         outCtx.filledLectures?.filledLectures ?? []
     ).filter((lecture) => lecture.bookmarked);
 
+    // apply the active group filters here too, so the smart study section
+    // and the list below show the exact same candidate lectures
+    const activeFilters = [];
+    for (const [key, value] of Object.entries(outCtx.filterState)) {
+        if (value) {
+            activeFilters.push(key);
+        }
+    }
+    const filteredBookmarked =
+        activeFilters.length > 0
+            ? filterLectures(activeFilters, bookmarkedLectures)
+            : bookmarkedLectures;
+
     // default ordering: the lectures that need the most attention first;
     // an explicit reorder button takes precedence
     const orderedLectures = outCtx.orderingState
-        ? sortLectures(outCtx.orderingState, bookmarkedLectures)
-        : bookmarkedLectures.toSorted(
+        ? sortLectures(outCtx.orderingState, filteredBookmarked)
+        : filteredBookmarked.toSorted(
               byAttention(outCtx.amountCanLearn?.lectures),
           );
 
@@ -66,6 +81,10 @@ const FavoritesView = () => {
                     </>
                 )}
             </div>
+
+            {loggedIn && (
+                <SmartStudySection lectures={orderedLectures} />
+            )}
 
             <div className="lectureButtons">
                 <LectureButtons

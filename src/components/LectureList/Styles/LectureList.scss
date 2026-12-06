@@ -205,3 +205,57 @@
     color: white;
     font-size: 26px;
 }
+
+.smartStudySection {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    margin: 12px auto;
+    max-width: 700px;
+    width: 100%;
+    border: 1px solid $border-yellow;
+    border-radius: 12px;
+    background: $cloud-white;
+
+    .smartStudyIcon {
+        width: 56px;
+        height: 56px;
+        flex-shrink: 0;
+    }
+
+    .smartStudyInfo {
+        flex: 1;
+
+        .smartStudyTitle {
+            font-weight: bold;
+            color: $inner-type-color;
+            margin: 0;
+        }
+
+        .smartStudyDescription {
+            font-size: 0.85rem;
+            margin: 4px 0 0;
+            color: $inner-type-color;
+        }
+    }
+
+    .smartStudyButton {
+        border: none;
+        border-radius: 10px;
+        background: $answer-button-background-yellow;
+        color: $inner-type-color;
+        cursor: pointer;
+        padding: 8px 14px;
+        font-weight: bold;
+
+        p {
+            margin: 0;
+        }
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    }
+}
