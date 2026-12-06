@@ -1,12 +1,13 @@
 import { Spinner } from "react-bootstrap";
 import BackButton from "../BackButton";
 import { HiClipboardDocumentList } from "react-icons/hi2";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 import BookmarkLectureToggle from "./BookmarkLectureToggle";
 
 const LectureScreenButtons = (props) => {
     const navigate = useNavigate();
+    const location = useLocation();
 
     const reviewButton = (
         <button className="reviewButton" onClick={() => navigate("flashcards")}>
@@ -44,7 +45,10 @@ const LectureScreenButtons = (props) => {
 
             <BackButton
                 className="backButton"
-                dir={props.isKanjiView ? "/lectures/kanji" : "/lectures"}
+                dir={
+                    location.state?.from ??
+                    (props.isKanjiView ? "/lectures/kanji" : "/lectures")
+                }
                 content={"Volver"}
             />
         </div>

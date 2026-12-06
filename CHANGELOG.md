@@ -5,6 +5,13 @@ the same numeric version; numeric bumps reset the letter to `-a` for real
 features/fixes. `package.json` holds the numeric version; `src/utils/version.js`
 holds the full versioned string shown in the console.
 
+## 0.3.1-c — 2026-12-06
+
+- the lecture "Volver" back button now returns to the screen the user
+  came from: lecture buttons attach the current path as router `state`
+  (`{ from: location.pathname }`), and the back button uses it with the
+  previous kanji/lectures logic kept as fallback for direct links
+
 ## 0.3.1-b — 2026-12-06
 
 - dropped the external SCSS-to-CSS conversion: `sass` installed as a

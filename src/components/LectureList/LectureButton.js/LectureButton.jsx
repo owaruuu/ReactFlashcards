@@ -3,7 +3,7 @@ import { useContext, useEffect } from "react";
 import { AppContext } from "../../../context/AppContext.jsx";
 import { backToTop } from "../../../utils/utils";
 import { HiClipboardDocumentList } from "react-icons/hi2";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { FaStarOfLife } from "react-icons/fa6";
 import ProgressSection from "./ProgressSection/ProgressSection.jsx";
 import SessionSection from "./SessionSection/SessionSection.jsx";
@@ -31,6 +31,7 @@ const LectureButton = (props) => {
         progress,
     } = props;
     const navigate = useNavigate();
+    const location = useLocation();
     const hasTest = testId !== "-1" && testId !== undefined;
 
     //Listens to user change to show the progress
@@ -104,7 +105,9 @@ const LectureButton = (props) => {
 
     function navigateToLecture() {
         backToTop();
-        navigate(isKanjiView ? `/lectures/kanji/${id}` : `/lectures/${id}`);
+        navigate(isKanjiView ? `/lectures/kanji/${id}` : `/lectures/${id}`, {
+            state: { from: location.pathname },
+        });
     }
 
     const localProgress = isKanjiView
