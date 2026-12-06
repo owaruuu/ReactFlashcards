@@ -1,5 +1,5 @@
 import React from "react";
-import "../../components/LectureScreen/Styles/LectureScreen.css";
+import "../../components/LectureScreen/Styles/LectureScreen.scss";
 import LectureScreenButtons from "../../components/LectureScreen/LectureScreenButtons";
 import UpperDivider from "../../components/LectureScreen/UpperDivider";
 import { useContext, useState } from "react";

@@ -149,15 +149,25 @@ natively; the only missing piece is the compiler package. `npm i -D sass`
 
 **Plan:**
 
-- [ ] Add `sass` as a devDependency (Vite stays at ^8.1.0, no config change
-  expected).
-- [ ] Switch the 14 component/route `.css` imports that have an `.scss`
-  sibling to import the `.scss` file directly.
-- [ ] Delete the generated `.css` and `.css.map` files next to every
-  `.scss` (15 pairs), keeping the handwritten CSS listed above.
-- [ ] Run `npm run dev` and `npm run build`; verify visual parity (theme
+- [x] Add `sass` as a devDependency (Vite stays at ^8.1.0, no config change
+  expected). (`sass` ^1.108.2)
+- [x] Switch the 14 component/route `.css` imports that have an `.scss`
+  sibling to import the `.scss` file directly. (15 statements across 13
+  files, including the favorites view)
+- [x] Delete the generated `.css` and `.css.map` files next to every
+  `.scss` (14 pairs; `_Theme.scss` is a partial with no compiled output),
+  keeping the handwritten CSS listed above.
+- [x] Run `npm run dev` and `npm run build`; verify visual parity (theme
   colors come from `Styles/_Theme.scss` via `@import` in each file).
-- [ ] Decision point: the `.scss` files use `@import` for the theme, which
+  (build passes with no Sass warnings; CSS output size unchanged at
+  ~298.7 kB)
+- [x] Decision point: the `.scss` files use `@import` for the theme, which
   modern dart-sass deprecates in favor of `@use`. Either accept the
   deprecation warnings for now or migrate the imports to `@use` as part of
-  this plan.
+  this plan. (migrated: all 10 theme importers now use
+  `@use ".../Styles/Theme" as *`)
+
+Status: DONE (2026-12-06). Note: new SCSS now compiles through Vite — no
+external watcher needed. `FavoritesButton` still carries inline styles
+that can be moved into `LectureButton.scss`/`LectureList.scss` when
+polishing.

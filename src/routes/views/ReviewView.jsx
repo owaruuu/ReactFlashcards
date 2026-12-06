@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
-import "../../components/Styles/Main.css";
-import "../../components/ReviewScreen/Styles/ReviewScreen.css";
+import "../../components/Styles/Main.scss";
+import "../../components/ReviewScreen/Styles/ReviewScreen.scss";
 import { useState, useEffect } from "react";
 import ReviewOptionsModal from "../../components/ReviewScreen/ReviewOptionsModal";
 import ReviewPanel from "../../components/ReviewScreen/ReviewPanel";

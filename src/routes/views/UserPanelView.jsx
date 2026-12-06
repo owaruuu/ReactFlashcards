@@ -6,7 +6,7 @@ import { useNavigate, useRevalidator } from "react-router-dom";
 import PromptModal from "../../components/Modals/PromptModal";
 import { useQueryClient } from "@tanstack/react-query";
 import { LuLogOut } from "react-icons/lu";
-import "../../components/UserPanel/Styles/UserPanelView.css";
+import "../../components/UserPanel/Styles/UserPanelView.scss";
 
 const stickersArray = getArray();
 const gold = <span className="goldAccent">:</span>;

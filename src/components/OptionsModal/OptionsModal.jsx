@@ -1,5 +1,5 @@
 import Modal from "react-bootstrap/Modal";
-import "./Styles/OptionsModal.css";
+import "./Styles/OptionsModal.scss";
 
 const OptionsModal = (props) => {
     const languageText = (

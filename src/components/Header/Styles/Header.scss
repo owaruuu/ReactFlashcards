@@ -1,4 +1,4 @@
-@import "../../../Styles/Theme";
+@use "../../../Styles/Theme" as *;
 
 .header {
     @media (min-width: 768px) {

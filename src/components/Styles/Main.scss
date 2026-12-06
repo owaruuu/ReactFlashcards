@@ -1,4 +1,4 @@
-@import "../../Styles/Theme.scss";
+@use "../../Styles/Theme" as *;
 
 * {
     box-sizing: border-box;

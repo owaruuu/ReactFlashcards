@@ -1,4 +1,4 @@
-@import "../../../Styles/Theme";
+@use "../../../Styles/Theme" as *;
 
 // Registered custom props so angle, colors, stripe width, and `background-position` can all animate together.
 @property --smart-study-stripe-angle {

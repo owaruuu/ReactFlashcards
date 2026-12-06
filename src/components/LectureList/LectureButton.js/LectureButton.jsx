@@ -1,4 +1,4 @@
-import "./Styles/LectureButton.css";
+import "./Styles/LectureButton.scss";
 import { useContext, useEffect } from "react";
 import { AppContext } from "../../../context/AppContext.jsx";
 import { backToTop } from "../../../utils/utils";

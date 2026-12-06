@@ -1,4 +1,4 @@
-@import "./Styles/Theme";
+@use "./Styles/Theme" as *;
 
 hr {
     border-top: 4px solid $stripes-orange !important;

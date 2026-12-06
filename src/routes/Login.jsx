@@ -4,7 +4,7 @@ import { AppContext } from "../context/AppContext";
 import { authenticateUser, getUserClass, getUserProgress } from "../aws/aws";
 import { loginFormSchema } from "../schemas/schemas";
 import { useQueryClient } from "@tanstack/react-query";
-import "../components/Forms/Styles/Forms.css";
+import "../components/Forms/Styles/Forms.scss";
 import Spinner from "react-bootstrap/Spinner";
 import FormInfo from "../components/Forms/FormInfo";
 

@@ -1,4 +1,4 @@
-import "./Styles/Header.css";
+import "./Styles/Header.scss";
 import { useLocation, useNavigate } from "react-router-dom";
 import LoginHeader from "./LoginHeader";
 import TextButton from "../Buttons/TextButton";

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import DismissTimerHelper from "../Misc/DismissTimerHelper";
-import "./styles/styles.css";
+import "./styles/styles.scss";
 
 const DismissableBanner = (props) => {
     const [opacity, setOpacity] = useState(1);

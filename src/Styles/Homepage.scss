@@ -1,4 +1,4 @@
-@import "Theme";
+@use "Theme" as *;
 
 .App {
     background-color: $v3-background-blue;

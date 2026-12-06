@@ -1,8 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 
-import "./App.css";
-import "./Styles/Homepage.css";
+import "./App.scss";
+import "./Styles/Homepage.scss";
 import "bootstrap/dist/css/bootstrap.min.css";
 
 import "./Fonts.css";

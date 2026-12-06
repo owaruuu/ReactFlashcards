@@ -1,7 +1,7 @@
 import React from "react";
 import TermOptionButton from "./TermOptionButton";
 import { Spinner } from "react-bootstrap";
-import "./Styles/TermOptions.css";
+import "./Styles/TermOptions.scss";
 
 const TermOptionsContainer = (props) => {
     //reviso si viene un validId para evitar bloquear los botones del termList

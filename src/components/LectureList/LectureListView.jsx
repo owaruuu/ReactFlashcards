@@ -1,4 +1,4 @@
-import "./Styles/LectureList.css";
+import "./Styles/LectureList.scss";
 import { useContext } from "react";
 import { AppContext } from "../../context/AppContext";
 import { useOutletContext } from "react-router-dom";

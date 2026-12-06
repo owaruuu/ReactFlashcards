@@ -1,4 +1,4 @@
-@import "../../../Styles/_Theme.scss";
+@use "../../../Styles/Theme" as *;
 .ReviewV2Screen {
     color: white;
     display: flex;
