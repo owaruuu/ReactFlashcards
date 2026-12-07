@@ -5,6 +5,7 @@ import { ReactSVG } from "react-svg";
 import { ImLab } from "react-icons/im";
 import InteractionBlocker from "../LectureScreen/InteractionBlocker";
 import { postLectureData } from "../../aws/userDataApi";
+import { useLectureQuery } from "../../hooks/userDataQueryHook";
 import { getLectureQueryString } from "../../utils/utils";
 import {
     COMBINED_LECTURE_ID,
@@ -20,6 +21,13 @@ const SmartStudySection = ({ lectures }) => {
     const queryClient = useQueryClient();
 
     const { total, available } = countSmartStudyTerms(lectures);
+
+    //active combined session (userData row 0) for the resume button
+    const combinedSessionQuery = useLectureQuery(COMBINED_LECTURE_ID, true);
+    const activeSession = combinedSessionQuery.data?.data?.combined_session;
+    const itemsLeft = activeSession?.items?.length ?? 0;
+    const sessionLoading =
+        !activeSession && combinedSessionQuery.isFetching;
 
     const [creating, setCreating] = useState(false);
     const [createError, setCreateError] = useState(false);
@@ -100,15 +108,30 @@ const SmartStudySection = ({ lectures }) => {
                         : "No hay lecciones favoritas que coincidan con los filtros actuales."}
                 </p>
             </div>
-            <button
-                className="smartStudyButton"
-                disabled={available === 0}
-                title="Estudio inteligente de tus favoritos"
-                onClick={onSmartStudyClick}
-            >
-                <p>Nuevo estudio</p>
-                <p>{`(${available} disponibles)`}</p>
-            </button>
+            <div className="smartStudyButtons">
+                <button
+                    className="resumeSessionButton"
+                    disabled={itemsLeft === 0}
+                    title="Continuar la sesion combinada activa"
+                    onClick={() => navigate(COMBINED_SESSION_ROUTE)}
+                >
+                    <p>Continuar sesion</p>
+                    <p>
+                        {sessionLoading
+                            ? "..."
+                            : `(${itemsLeft} terminos)`}
+                    </p>
+                </button>
+                <button
+                    className="smartStudyButton"
+                    disabled={available === 0}
+                    title="Estudio inteligente de tus favoritos"
+                    onClick={onSmartStudyClick}
+                >
+                    <p>Nuevo estudio</p>
+                    <p>{`(${available} disponibles)`}</p>
+                </button>
+            </div>
         </div>
     );
 };

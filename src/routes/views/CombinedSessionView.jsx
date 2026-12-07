@@ -8,6 +8,8 @@ import AnswerButtons from "../../components/ReviewView/AnswerButtons.jsx";
 import ErrorFlashCard from "../../components/LearnScreen/Flashcards/ErrorFlashCard.jsx";
 import NextButton from "../../components/ReviewScreen/NextButton";
 import TermOptionsContainer from "../../components/TermOptionButtons/TermOptionsContainer";
+import OptionsButton from "../../components/OptionsButton";
+import BackButton from "../../components/BackButton";
 import {
     postLectureData,
     postSessionPointsData,
@@ -238,11 +240,33 @@ const CombinedSessionView = () => {
         </div>
     );
 
+    //same top control as the review screen: terms left (excluding the one
+    //being studied) and back to favorites
+    const termsLeft = items.length - 1;
+    const panelInfo =
+        items.length === 0
+            ? "quedan 0 terminos."
+            : termsLeft === 1
+              ? "queda 1 termino."
+              : `quedan ${termsLeft} terminos.`;
+
     return (
         <div className="ReviewV2Screen">
             <h2 id="title" className="lectureTitle">
                 {currentLecture?.name ?? "Estudio combinado"}
             </h2>
+
+            <div className="reviewScreenPanel">
+                <div className="panel">
+                    <OptionsButton showFunc={() => {}} disabled={true} />
+                    <p>{panelInfo}</p>
+                    <BackButton
+                        className="backButton"
+                        dir="/lectures/favorites"
+                        content={"Volver"}
+                    />
+                </div>
+            </div>
 
             <div className="termCardDiv">
                 {!validId ? (
