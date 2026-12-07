@@ -264,7 +264,7 @@ function findLectureData(dataArray, lectureId) {
     let result = undefined;
     if (dataArray) {
         dataArray.forEach((element) => {
-            if (element.lecture_id == lectureId) {
+            if (element.lecture_id === Number(lectureId)) {
                 result = element;
             }
         });

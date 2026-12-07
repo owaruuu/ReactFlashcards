@@ -15,11 +15,12 @@ const HasPermissionRoute = ({ element, isKanjiView }) => {
     //TODO Mejorar logica
     if (isKanjiView) {
         lecture = kanjiSets.find((lecture) => {
-            return lecture.lectureId === lectureId;
+            //the url param is a string; lectures carry numeric ids
+            return Number(lecture.lectureId) === Number(lectureId);
         });
     } else {
         lecture = lectures.find((lecture) => {
-            return lecture.lectureId === lectureId;
+            return Number(lecture.lectureId) === Number(lectureId);
         });
     }
 

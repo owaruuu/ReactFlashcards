@@ -212,6 +212,9 @@ const LecturesRoute = (props) => {
                 const lectures = orderedResults.map((item) => {
                     const lecture = JSON.parse(item.lecture);
                     lecture["testId"] = item.testId;
+                    //normalize to number to match the numeric lecture_id of
+                    //the userData rows (the stored lecture JSON uses strings)
+                    lecture["lectureId"] = Number(lecture.lectureId);
                     return lecture;
                 });
 
@@ -237,9 +240,12 @@ const LecturesRoute = (props) => {
                 const orderedKanjiSets = response.kanjiData.toSorted(
                     (a, b) => a.orderNumber - b.orderNumber,
                 );
-                const kanjiSets = orderedKanjiSets.map((item) =>
-                    JSON.parse(item.lecture),
-                );
+                const kanjiSets = orderedKanjiSets.map((item) => {
+                    const lecture = JSON.parse(item.lecture);
+                    //same normalization as the normal lectures
+                    lecture["lectureId"] = Number(lecture.lectureId);
+                    return lecture;
+                });
                 dispatch({
                     type: "SET_KANJI_SETS",
                     payload: kanjiSets,
