@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { ReactSVG } from "react-svg";
 import { ImLab } from "react-icons/im";
 import InteractionBlocker from "../LectureScreen/InteractionBlocker";
 import { postLectureData } from "../../aws/userDataApi";
+import { getLectureQueryString } from "../../utils/utils";
 import {
     COMBINED_LECTURE_ID,
     countSmartStudyTerms,
@@ -15,6 +17,7 @@ const COMBINED_SESSION_ROUTE = "/lectures/favorites/combined/study-session";
 
 const SmartStudySection = ({ lectures }) => {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
 
     const { total, available } = countSmartStudyTerms(lectures);
 
@@ -30,19 +33,37 @@ const SmartStudySection = ({ lectures }) => {
                 return;
             }
 
+            const newSession = {
+                items: items,
+                options: {
+                    showHighlighted: true,
+                    showNormal: true,
+                    showMuted: false,
+                },
+                createdAt: new Date().toISOString(),
+            };
+
             await postLectureData({
                 lectureId: COMBINED_LECTURE_ID,
                 attributeName: "combined_session",
-                newValue: {
-                    items: items,
-                    options: {
-                        showHighlighted: true,
-                        showNormal: true,
-                        showMuted: false,
-                    },
-                    createdAt: new Date().toISOString(),
-                },
+                newValue: newSession,
             });
+
+            //seed the row-0 query cache: useLectureQuery has
+            //staleTime Infinity, so without this the combined view would
+            //read a stale session after creating a new one
+            const previousRow = queryClient.getQueryData([
+                getLectureQueryString(COMBINED_LECTURE_ID),
+            ])?.data;
+            queryClient.setQueryData(
+                [getLectureQueryString(COMBINED_LECTURE_ID)],
+                {
+                    data: {
+                        ...(previousRow ?? {}),
+                        combined_session: newSession,
+                    },
+                },
+            );
 
             window.scrollTo(0, 0);
             navigate(COMBINED_SESSION_ROUTE);

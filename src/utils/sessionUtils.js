@@ -3,6 +3,7 @@ import {
     isMoreThanOneDay,
     isSameDay,
     isTomorrow,
+    normalizeDate,
     toDDMMYY,
 } from "./dateUtils";
 
@@ -52,6 +53,38 @@ export function getNewLevel(level, change) {
     if (level + change > MAX_LEVEL) return MAX_LEVEL;
 
     return level + change;
+}
+
+/**
+ * Computes the resulting level and next review date for a term after an
+ * answer button press (the SRS write used by the combined sessions):
+ * -1/-2 wrong answers wait 12 hours, 0 keeps the level, 1 raises it.
+ * Mirrors the logic of ReviewView's getNewPoints.
+ * @param {int} currentLevel level BEFORE the answer (1 when never studied)
+ * @param {int} button -1 | -2 | 0 | 1
+ * @returns {level, nextDate}
+ */
+export function getNextLevelInfo(currentLevel = 1, button) {
+    const today = new Date();
+    let nextDate = new Date(today);
+
+    if (button === -1 || button === -2) {
+        //wrong answer: always 12 hours
+        nextDate = nextDate.setHours(nextDate.getHours() + 12);
+    } else if (button === 0) {
+        nextDate = nextDate.setHours(
+            nextDate.getHours() + levelToHours(currentLevel - 1),
+        );
+    } else if (button === 1) {
+        nextDate = nextDate.setHours(
+            nextDate.getHours() + levelToHours(currentLevel),
+        );
+    }
+
+    nextDate = normalizeDate(nextDate);
+    const newLevel = getNewLevel(currentLevel, button);
+
+    return { level: newLevel, nextDate: nextDate };
 }
 
 export function getComingTerms(levelsData) {

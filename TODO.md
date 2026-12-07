@@ -136,11 +136,23 @@ directions, powered by a shared term-selection function.
   be skipped.
 - [ ] Extend the review screen to render mixed-direction, multi-lecture
   sessions, writing level/`nextDate` results for the direction actually
-  practiced on each term (never both).
+  practiced on each term (never both). (first pass done:
+  `CombinedSessionView` renders `NormalTermCard` per item with
+  `flipped={direction === "spanish"}`, reuses `AnswerButtons` /
+  `TermOptionsContainer` / skip `NextButton`; each answer writes the
+  `{direction}_terms_levels` of the item's lecture via the existing
+  `/points` route (session passed unchanged) plus the remaining
+  `combined_session` on row 0, then syncs the global and per-lecture
+  caches. Skipped for v1: `ReviewPanel`, session-options modal,
+  disappearing-card animation, kanji cards.)
 - [ ] The favorites screen can trigger session creation with a cold
   per-lecture query cache; the create-session mutation does optimistic
   updates against that cache, so the new flow needs seeding from the
-  global query or a different write path.
+  global query or a different write path. (resolved: creation and the
+  review screen write through the API functions directly and seed/update
+  the row-0 and per-lecture query caches manually — `useLectureQuery` has
+  `staleTime Infinity`, so both the post-create seed and the per-answer
+  sync are required)
 - [ ] Verify with `npm run build` after each structural step.
 
 **Open questions / risks:**
