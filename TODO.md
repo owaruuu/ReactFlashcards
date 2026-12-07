@@ -108,21 +108,28 @@ directions, powered by a shared term-selection function.
 - [ ] Add the combined smart study button to the lecture screen and hide the
   old 'new study session' button there.
 - [ ] Add the combined smart study button to the favorites screen (term list
-  = all favorites' words). (section done: sits between the filters and the
-  list, counts available terms across ALL filtered favorites — never picks
-  a single lecture; the button stays disabled until the session rework
-  below lands)
+  = all favorites' words). (functional: section between the filters and the
+  list, counts available terms across ALL filtered favorites, and the
+  button now creates the server-side `combined_session` on userData row 0
+  via the existing `/user-data/studySession` route, then navigates to
+  `/lectures/favorites/combined/study-session`)
 - [ ] Keep the separate direction buttons as the advanced mode.
-- [ ] Rework session storage (DECIDED: server-side; the learner implements
-  the backend changes in cognito-server): today an active session is ONE
-  lecture's `{lang}_session` attribute (written via
-  `useCreateSessionMutation` with an optimistic cache update) and the
-  review screen reads it through `useParams().lang` (`ReviewView.jsx`).
-  The combined session needs its own user-level storage not tied to one
-  lecture or one direction.
+- [ ] Rework session storage (DECIDED: server-side, and it needs NO backend
+  change): the combined session is stored as the `combined_session`
+  attribute of the `userData` row with `lecture_id = 0`
+  (`COMBINED_LECTURE_ID` in `termSelection.js`) — the existing
+  `/user-data/studySession` route is a generic upsert, so id 0 gets its
+  own row. Read back via the existing `GET /user-data/0`. A later
+  single-lecture combined session uses `combined_session` on that
+  lecture's own row. Known side effects: the id-0 row appears in
+  `getAllUserData` (traced: harmless to all consumers); when writing
+  results via `/points` the `userSessions` table will show `lecture_id 0`
+  (check the user-panel display later).
 - [ ] Combined-session routes: `/lectures/favorites/combined/study-session`
-  for the favorites screen, and `/lectures/{lecture-id}/combined/
-  study-session` for combined sessions started from a single lecture.
+  for the favorites screen (done — `CombinedSessionView` placeholder reads
+  the session from the userData row 0), and
+  `/lectures/{lecture-id}/combined/study-session` for combined sessions
+  started from a single lecture (pending).
 - [ ] Deferred: a combined session should also remove its terms from any
   `{lang}_session` they are already in (needs a transactional write on the
   backend). For now terms already in a session show it in the UI and can

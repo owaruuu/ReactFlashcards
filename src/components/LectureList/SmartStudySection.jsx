@@ -1,13 +1,69 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ReactSVG } from "react-svg";
 import { ImLab } from "react-icons/im";
-import { countSmartStudyTerms } from "../../utils/termSelection";
+import InteractionBlocker from "../LectureScreen/InteractionBlocker";
+import { postLectureData } from "../../aws/userDataApi";
+import {
+    COMBINED_LECTURE_ID,
+    countSmartStudyTerms,
+    selectCombinedSessionItems,
+} from "../../utils/termSelection";
 import PengiTelescopeSvg1 from "../../svg/pengi transparente for export.svg";
 
+const COMBINED_SESSION_ROUTE = "/lectures/favorites/combined/study-session";
+
 const SmartStudySection = ({ lectures }) => {
+    const navigate = useNavigate();
+
     const { total, available } = countSmartStudyTerms(lectures);
+
+    const [creating, setCreating] = useState(false);
+    const [createError, setCreateError] = useState(false);
+
+    async function onSmartStudyClick() {
+        try {
+            setCreating(true);
+
+            const items = selectCombinedSessionItems(lectures);
+            if (items.length === 0) {
+                return;
+            }
+
+            await postLectureData({
+                lectureId: COMBINED_LECTURE_ID,
+                attributeName: "combined_session",
+                newValue: {
+                    items: items,
+                    options: {
+                        showHighlighted: true,
+                        showNormal: true,
+                        showMuted: false,
+                    },
+                    createdAt: new Date().toISOString(),
+                },
+            });
+
+            window.scrollTo(0, 0);
+            navigate(COMBINED_SESSION_ROUTE);
+        } catch (error) {
+            console.log("🚀 ~ onSmartStudyClick ~ error:", error);
+            setCreateError(true);
+        } finally {
+            setCreating(false);
+        }
+    }
 
     return (
         <div className="smartStudySection">
+            <InteractionBlocker
+                error={createError}
+                errorMsg={
+                    "Hubo un error, lo sentimos, intenta refrescar la pagina."
+                }
+                loading={creating}
+                loadingMsg={"Creando sesion..."}
+            />
             <ReactSVG
                 src={PengiTelescopeSvg1}
                 className="smartStudyIcon"
@@ -23,12 +79,11 @@ const SmartStudySection = ({ lectures }) => {
                         : "No hay lecciones favoritas que coincidan con los filtros actuales."}
                 </p>
             </div>
-            {/* disabled until the combined-session architecture lands
-                (P-002); once it does, swap to disabled={available === 0} */}
             <button
                 className="smartStudyButton"
-                disabled
-                title="En construccion: la sesion combinada con todas las lecciones favoritas llega pronto"
+                disabled={available === 0}
+                title="Estudio inteligente de tus favoritos"
+                onClick={onSmartStudyClick}
             >
                 <p>Nuevo estudio</p>
                 <p>{`(${available} disponibles)`}</p>

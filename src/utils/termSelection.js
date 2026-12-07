@@ -4,6 +4,11 @@ import { shuffleArray } from "./utils";
 
 export const MAX_SESSION_SIZE = 30;
 
+//sentinel lecture id for records that do not belong to a real lecture:
+//the userData table stores the favorites combined session on the row
+//lecture_id = 0
+export const COMBINED_LECTURE_ID = 0;
+
 /**
  * Comparator factory: orders terms by study urgency — never-studied terms
  * first, then lowest level, then oldest next review date (ascending).

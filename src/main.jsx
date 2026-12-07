@@ -44,6 +44,7 @@ import KanjisListView from "./routes/views/KanjisListView";
 import { version } from "./utils/version.js";
 import LecturesRoute from "./routes/LecturesRoute.jsx";
 import FavoritesView from "./components/LectureList/FavoritesView";
+import CombinedSessionView from "./routes/views/CombinedSessionView";
 
 const router = createBrowserRouter([
     {
@@ -77,6 +78,14 @@ const router = createBrowserRouter([
                     {
                         path: "favorites",
                         element: <FavoritesView />,
+                    },
+                    {
+                        path: "favorites/combined/study-session",
+                        element: (
+                            <LoggedInRoute
+                                element={<CombinedSessionView />}
+                            />
+                        ),
                     },
                     {
                         path: "kanji",
