@@ -5,6 +5,28 @@ the same numeric version; numeric bumps reset the letter to `-a` for real
 features/fixes. `package.json` holds the numeric version; `src/utils/version.js`
 holds the full versioned string shown in the console.
 
+## 0.3.1-d — 2026-12-07
+
+- combined smart sessions for favorites (P-002 first pass): new selection
+  logic in `termSelection.js` (`selectCombinedSessionItems` — both
+  directions, 24h same-day hold, longest-studied-ago direction rule,
+  max 30 terms) covered by 11 unit tests; jest and its babel/jsdom setup
+  reinstalled after the audit pass had removed them
+- favorites screen: the smart study button now creates a real session, a
+  resume button shows the terms left in the active session, and the
+  counters (`N de M terminos disponibles`) work at term level
+- combined review screen (`/lectures/favorites/combined/study-session`):
+  renders mixed japanese/spanish items in one session, with the review
+  top control; each answer updates only the direction it practiced and
+  keeps the global and per-lecture caches in sync
+- storage: combined sessions saved server-side as `combined_session` on
+  the `userData` row with `lecture_id = 0` (sentinel `COMBINED_LECTURE_ID`)
+  — reuses the existing API, no backend change
+- fixed: `lectureId` is now numeric everywhere (lectures and kanji sets
+  are normalized on load), which un-broke the post-answer cache sync and
+  the "already studied" skip UI in combined sessions
+- SRS answer math extracted to `sessionUtils.getNextLevelInfo`
+
 ## 0.3.1-c — 2026-12-06
 
 - the lecture "Volver" back button now returns to the screen the user
