@@ -14,8 +14,7 @@ const TermOptionsContainer = (props) => {
 
     if (
         (props.globalQuery.status !== "success" &&
-            props.queryIsRefetching === true) ||
-        props.hasQueryData === false
+            props.queryIsRefetching === true) 
     ) {
         return (
             <div className="termOptions">

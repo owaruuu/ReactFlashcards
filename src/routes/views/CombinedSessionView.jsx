@@ -291,7 +291,7 @@ const CombinedSessionView = () => {
                     globalQuery={outCtx.allLecturesDataQuery}
                     queryStatus={"success"}
                     queryIsRefetching={false}
-                    hasQueryData={Object.keys(termsData).length > 0}
+                    // hasQueryData={Object.keys(termsData).length > 0}
                     state={termsData[currentTermId]}
                     language={direction}
                     onIconClick={onIconClick}
