@@ -20,8 +20,8 @@ const LecturesRoute = (props) => {
         kanjiSets,
         gotLectures,
     } = useContext(AppContext);
-    console.log("🚀 ~ LecturesRoute ~ kanjiSets:", kanjiSets);
-    console.log("🚀 ~ LecturesRoute ~ lectures:", lectures);
+    // console.log("🚀 ~ LecturesRoute ~ kanjiSets:", kanjiSets);
+    // console.log("🚀 ~ LecturesRoute ~ lectures:", lectures);
     // console.log("🚀 ~ setLectures ~ freeLectures:", freeLectures);
 
     // en /lectures creo la query global para todas las lecciones
@@ -133,7 +133,7 @@ const LecturesRoute = (props) => {
             try {
                 // console.log("🚀 ~ fetchLessons ~ perms:", perms);
                 const response = await getLessons();
-                console.log("🚀 ~ fetchLessons ~ response:", response);
+                // console.log("🚀 ~ fetchLessons ~ response:", response);
 
                 const hasNormalPerms = response.data.length > 0;
                 const hasKanjiPerms = response.kanjiData
@@ -190,7 +190,7 @@ const LecturesRoute = (props) => {
         // };
 
         const setLectures = async (response) => {
-            console.log("🚀 ~ setLectures ~ response:", response);
+            // console.log("🚀 ~ setLectures ~ response:", response);
             //si ambas queries fallan o estan vacias
             if (
                 response.error ||
