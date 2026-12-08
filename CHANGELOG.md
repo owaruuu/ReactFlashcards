@@ -5,6 +5,15 @@ the same numeric version; numeric bumps reset the letter to `-a` for real
 features/fixes. `package.json` holds the numeric version; `src/utils/version.js`
 holds the full versioned string shown in the console.
 
+## 0.3.1-e — 2026-12-07
+
+- `TermOptionsContainer` fix: removed the `hasQueryData === false`
+  condition from the loading early-return, so the term options container
+  renders as soon as the query succeeds even when the derived data check
+  disagrees; `CombinedSessionView` no longer passes `hasQueryData`
+- cleaned up leftover debug `console.log`s in `LecturesRoute` (kanji
+  sets, lectures, fetch and setLectures responses)
+
 ## 0.3.1-d — 2026-12-07
 
 - combined smart sessions for favorites (P-002 first pass): new selection

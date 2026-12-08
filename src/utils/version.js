@@ -1,5 +1,6 @@
 export const version =
-"0.3.1-d - 07/12/2026 - combined smart sessions for favorites (selection, creation, review screen), lectureId numeric normalization";
+"0.3.1-e - 07/12/2026 - term options container renders without hasQueryData check, removed leftover LecturesRoute logs";
+// "0.3.1-d - 07/12/2026 - combined smart sessions for favorites (selection, creation, review screen), lectureId numeric normalization";
 // "0.3.1-c - 06/12/2026 - lecture back button returns to the screen the user came from via router state";
 // "0.3.1-b - 06/12/2026 - feed scss directly to vite, migrate theme imports to @use, favorites button styles to scss";
 // "0.3.1-a - 06/12/2026 - add favorites screen with attention ordering and floating star button, remove favorites filter";
