@@ -13,7 +13,7 @@
 // VERSION is rewritten at build time by scripts/sync-sw-version.mjs from
 // src/utils/version.js, so a version bump is the only step needed to ship
 // an update to installed apps.
-const VERSION = "0.3.1-e - 07/12/2026 - term options container renders without hasQueryData check, removed leftover LecturesRoute logs";
+const VERSION = "0.3.2-a - 09/12/2026 - PWA: installable app with auto-update (manifest, pengi icons, service worker shell, overlay auto-reload on deploy), lecture queries refetch on window focus after 5 min";
 const CACHE = `renshuu-v${VERSION}`;
 
 self.addEventListener("install", () => {

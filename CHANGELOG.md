@@ -5,6 +5,33 @@ the same numeric version; numeric bumps reset the letter to `-a` for real
 features/fixes. `package.json` holds the numeric version; `src/utils/version.js`
 holds the full versioned string shown in the console.
 
+## 0.3.2-a — 2026-12-09
+
+- PWA (P-004): the app is now installable and self-updating. `manifest.json`
+  rewritten (Renshuu, standalone, app-blue theme), pengi icons generated
+  into `public/icons/` by `scripts/generate-pwa-icons.mjs` (sharp added as
+  a devDependency; re-run after changing the logo), and the `apple-*` meta
+  tags added to `index.html` as the iOS install path
+- service worker (`public/sw.js`): cache-only app shell — network-first
+  navigations, cache-first same-origin GETs, cross-origin (API) responses
+  untouched; opening the installed app checks for updates and auto-reloads
+  behind an "Actualizando la app…" overlay (adapted from the peace tour
+  project)
+- `scripts/sync-sw-version.mjs` runs as the first step of `npm run build`:
+  it rewrites the SW VERSION from `src/utils/version.js`, so a version
+  bump pushed to `develop` ships the update to installed apps
+  automatically (Render build command must be `npm run build`, not
+  `tsc && vite build`)
+- lecture data freshness: `useAllLecturesDataQuery` and `useLectureQuery`
+  now refetch on window focus when data is older than 5 minutes
+  (`LECTURE_STALE_TIME`); `useLectureQuery` had `staleTime: Infinity`,
+  which made refetching impossible at all
+- removed the stale CRA-era `predeploy`/`deploy` (gh-pages) scripts;
+  deploys happen automatically on push to `develop` via Render
+- tracker: created `DONE.md` (P-001 and P-003 moved there), corrected the
+  P-002 ticks against the code, added P-004 (PWA plan) with a code
+  splitting item
+
 ## 0.3.1-e — 2026-12-07
 
 - `TermOptionsContainer` fix: removed the `hasQueryData === false`

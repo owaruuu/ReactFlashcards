@@ -168,24 +168,50 @@ cross-origin, so API/lecture responses are never cached).
 
 **Plan:**
 
-- [ ] Generate icons (192 / 512 / maskable-512 / apple-touch) into
-  `public/icons/`.
-- [ ] Rewrite `public/manifest.json` and wire the manifest/meta tags into
-  `index.html`.
-- [ ] Add `public/sw.js` adapted from the peace tour version.
-- [ ] Port the update-check + overlay logic into `src/main.jsx`, wired to
-  `APP_VERSION`.
-- [ ] Lecture data freshness: enable `refetchOnWindowFocus` on the lecture
-  queries with a `staleTime` (the hooks disabled it only because dev logs
-  were noisy — safe to turn on).
-- [ ] Decide: bump the SW `VERSION` constant manually alongside version
-  bumps, or inject it at build time.
+- [x] Generate icons (192 / 512 / maskable-512 / apple-touch) into
+  `public/icons/`. (done: `scripts/generate-pwa-icons.mjs` rasterizes the
+  pengi telescope SVG onto the app blue — `sharp` added as a devDependency;
+  re-run it after changing the logo)
+- [x] Rewrite `public/manifest.json` and wire the manifest/meta tags into
+  `index.html`. (real name/lang es/standalone/theme #1f9ae1; index.html got
+  the manifest link, favicon link, theme-color and the apple-* meta tags)
+- [x] Add `public/sw.js` adapted from the peace tour version. (network-first
+  navigations, cache-first same-origin GETs, skips cross-origin + non-GET,
+  skipWaiting/clients.claim, old caches deleted on activate)
+- [x] Port the update-check + overlay logic into `src/main.jsx`, wired to
+  `APP_VERSION`. (sync checks before render, register + `reg.update()`
+  race, visibility/pageshow/focus re-checks, `controllerchange` reload,
+  localStorage `renshuu:appVersion` guard, `?forceUpdate` in dev)
+- [x] Lecture data freshness: enable `refetchOnWindowFocus` on the lecture
+  queries with a `staleTime`. (both `useAllLecturesDataQuery` and
+  `useLectureQuery` in `userDataQueryHook.js` — note `useLectureQuery`
+  replaced `staleTime: Infinity`, which made refetching impossible; 5 min
+  `LECTURE_STALE_TIME` shared const)
+- [x] Decide: bump the SW `VERSION` constant manually alongside version
+  bumps, or inject it at build time. (DECIDED: inject —
+  `scripts/sync-sw-version.mjs` rewrites VERSION in `public/sw.js` from the
+  active string in `src/utils/version.js`, wired as the first step of
+  `npm run build`; a version bump now also ships the SW update with no
+  extra step. The AGENTS.md bump procedure needs no change: it already
+  runs `npm run build`)
 - [ ] Verify: `npm run build` + `vite preview`, install on phone, offline
   reopen, and a fake-update test (bump SW version → redeploy → reopen →
-  overlay + reload).
+  overlay + reload). (partial: build passes, jest 11/11 passing on the
+  affected utils — the `aws.test.js` ESM import failure is pre-existing on
+  a clean tree; `vite preview` smoke test confirmed index/manifest/sw.js/
+  icons all serve correctly. Remaining: deploy and test on the phone)
+- [ ] Code-split the ~1 MB main bundle (`index-*.js` — Vite already warns
+  about the 500 kB limit): dynamic `import()` for the heavy routes/views so
+  the installed PWA's first open stays fast.
 
 **Notes / risks:**
 - iOS needs the apple-meta path; the manifest alone is not enough for
   "Add to Home Screen" with icon/standalone there.
-- Deploy script mismatch to check before the first PWA deploy: `deploy`
-  runs `gh-pages -d build` but Vite outputs `dist/`.
+- Deploy: automatic on push to `develop` via Render. The Render build
+  command MUST be `npm run build` (so the SW version sync runs) and the
+  publish directory `dist`. The old CRA-era `predeploy`/`deploy` gh-pages
+  scripts and the `gh-pages` devDependency were removed in 0.3.2-a.
+- Worth checking on Render once deployed: SPA fallback for deep links
+  (`/lectures/...` must serve `index.html`) and that `index.html`/`sw.js`/
+  `manifest.json` are not served with long CDN cache headers — the update
+  flow depends on them being revalidated.
