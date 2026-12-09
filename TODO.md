@@ -225,6 +225,32 @@ cross-origin, so API/lecture responses are never cached).
   about the 500 kB limit): dynamic `import()` for the heavy routes/views so
   the installed PWA's first open stays fast.
 
+  Plan:
+  - [ ] Measure before cutting: add `rollup-plugin-visualizer` as a
+    devDependency, build with it, and read the treemap. Verify the
+    hypothesis that `@dnd-kit/*` (TestScreen only) and
+    `react-sketch-canvas` (WriteKanjiCard only) are the heavy private
+    dependencies, and find anything unexpected.
+  - [ ] Lazy-load the TestRoute subtree (`TestView`, `TryTestView`,
+    `LastResultView`, `HighScoreView` — which pulls `@dnd-kit/*`) with
+    `React.lazy` + a light `Suspense` fallback. React Router 6's
+    `route.lazy` is the alternative hook point.
+  - [ ] Lazy-load the kanji drawing card (`WriteKanjiCard`, which pulls
+    `react-sketch-canvas`) or its whole subtree.
+  - [ ] Verify: `npm run build` → compare main-chunk size against today's
+    1,019 kB (314 kB gzip); run jest; click through the split routes in
+    `vite preview` and confirm the SW caches the new chunks (cache-first,
+    same as the shell).
+  - [ ] Cache hygiene note (already discussed): split chunks are cleaned
+    by the version guard / SW activate on version bumps — this plan
+    depends on the "every deploy carries a version bump" discipline.
+
+- [ ] (Related, bigger lever than JS) Fonts: `NotoSerif-VariableFont_wdth_wght`
+  ships at 2.4 MB and `Gidugu` at 417 KB, fetched by the CSS when used.
+  Consider `font-display: swap` and a subsetted Noto Serif (latin + the
+  few japanese glyphs the UI needs) — likely more impact than all of the
+  JS splitting combined.
+
 **Notes / risks:**
 - iOS needs the apple-meta path; the manifest alone is not enough for
   "Add to Home Screen" with icon/standalone there.
