@@ -11,18 +11,27 @@ import { AppContext } from "../context/AppContext";
 import { getLectureQueryString } from "../utils/utils";
 import { getTestData, saveTestTry, saveUserProgress } from "../aws/aws";
 
+// P-004: how long lecture data is trusted before a refetch (on window
+// focus) is worth a round trip.
+const LECTURE_STALE_TIME = 5 * 60 * 1000;
+
 //query global para todas las lecciones
 export function useAllLecturesDataQuery(enabled) {
     return useQuery({
         queryKey: ["allDataForUser"],
         queryFn: getAllUserData,
-        refetchOnWindowFocus: false,
+        // P-004: lectures can change on the server, and in the installed
+        // PWA there is no full page reload to pick the changes up —
+        // returning to the app fires a window focus, so data older than
+        // REFRESH_STALE_TIME gets refetched then (not on every quick tab
+        // switch).
+        refetchOnWindowFocus: true,
+        staleTime: LECTURE_STALE_TIME,
         refetchOnMount: false,
         retryOnMount: false,
         retry: 1,
         throwOnError: false,
         enabled: enabled,
-        // staleTime: 0
     });
 }
 
@@ -38,9 +47,15 @@ export function useLectureQuery(lectureId, enabled) {
         queryFn: () => getLectureData(lectureId),
         retry: 1,
         placeholderData: { data: initialData },
-        //cacheTime: 0,
-        refetchOnWindowFocus: false,
-        staleTime: Infinity,
+        // P-004: same as the global query — focus refetches when the data
+        // is older than 5 minutes. Note this REPLACED staleTime Infinity:
+        // with Infinity the data was never stale, so refetching could
+        // never happen at all. The manual cache seeding done by the
+        // combined-session code (SmartStudySection / CombinedSessionView)
+        // still works: it writes through to the server first, so a later
+        // refetch reads back what was written.
+        refetchOnWindowFocus: true,
+        staleTime: LECTURE_STALE_TIME,
     });
 }
 
