@@ -9,7 +9,7 @@
         grid-template-columns: auto 1fr auto;
     }
 
-    height: 80px;
+    height: 90px;
     z-index: 15;
     display: grid;
     align-items: center;
@@ -66,6 +66,20 @@
 
         @media (min-width: 768px) {
             font-size: 54px;
+        }
+
+        .pageVersion {
+            display: block;
+            // muted white: the cloud white of the title at low opacity
+            color: rgba($cloud-white, 0.6);
+            // plain serif instead of Gidugu, which is a display font meant
+            // for the big title only
+            font-family: "Noto Serif", serif;
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: none;
+            line-height: 1;
+            margin-top: 2px;
         }
     }
 

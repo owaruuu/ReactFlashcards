@@ -4,6 +4,10 @@ import LoginHeader from "./LoginHeader";
 import TextButton from "../Buttons/TextButton";
 import { useContext } from "react";
 import { AppContext } from "../../context/AppContext.jsx";
+import { version } from "../../utils/version.js";
+
+// the short version for the header: "0.3.2-a - 09/12/2026 - ..." -> "0.3.2-a"
+const VERSION_NUMBER = version.split(" - ")[0];
 
 const Header = () => {
     const { loggedIn, kanjiSets } = useContext(AppContext);
@@ -27,6 +31,7 @@ const Header = () => {
         <header className="header">
             <h1 className="pageTitle" onClick={handleClick}>
                 -Renshuu-
+                <span className="pageVersion">{VERSION_NUMBER}</span>
             </h1>
             <div className="kanjiButton">
                 {loggedIn & (kanjiSets.length > 0) ? (

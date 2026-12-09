@@ -203,6 +203,24 @@ cross-origin, so API/lecture responses are never cached).
   affected utils — the `aws.test.js` ESM import failure is pre-existing on
   a clean tree; `vite preview` smoke test confirmed index/manifest/sw.js/
   icons all serve correctly. Remaining: deploy and test on the phone)
+- [x] Debug routes for testing the PWA screens: `/pwa-debug`
+  (`src/routes/PwaDebugView.jsx`) shows live SW state (registration,
+  controller, caches, stored vs app version) with buttons for
+  `reg.update()`, the version-guard path, `?showUpdating` (the updating
+  overlay — a query param, not a route, because it renders before React
+  does), and a full PWA-state reset. Shared helpers moved to
+  `src/utils/pwa.js` (`STORED_VERSION_KEY`, `clearCachesAndUnregister`).
+  (used on the phone to check the update flow, then REMOVED on request —
+  `PwaDebugView.jsx` and the route are gone; `src/utils/pwa.js` stays,
+  main.jsx still uses it. `?showUpdating` / `?forceUpdate` still work)
+- [x] Header version tag: the short version (`0.3.2-a`, parsed from the
+  active `version.js` string) renders below `-Renshuu-` in muted white
+  (`rgba($cloud-white, 0.6)`, Noto Serif 11px, inside the `h1` so the
+  header grid is untouched).
+- [x] Splash color preview: `pwa-splash-preview.html` at the repo root
+  mirrors the Android splash (icon + manifest name over
+  `background_color`, status bar strip in `theme_color`) with preset
+  buttons; delete once the colors are final.
 - [ ] Code-split the ~1 MB main bundle (`index-*.js` — Vite already warns
   about the 500 kB limit): dynamic `import()` for the heavy routes/views so
   the installed PWA's first open stays fast.

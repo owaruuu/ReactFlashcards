@@ -5,6 +5,22 @@ the same numeric version; numeric bumps reset the letter to `-a` for real
 features/fixes. `package.json` holds the numeric version; `src/utils/version.js`
 holds the full versioned string shown in the console.
 
+## 0.3.2-b — 2026-12-09
+
+- bigger splash icon: regenerated `icon-maskable-512.png` with the art at
+  75% of the canvas instead of 66% — the generated Android splash icon
+  was too small with the classic safe zone; the round mask still does not
+  touch the art
+- header: the short version (`0.3.2-b`, parsed from the active
+  `version.js` string) now renders below `-Renshuu-` in muted white
+- removed the `/pwa-debug` route after phone testing (used once, served
+  its purpose; `?showUpdating` and `?forceUpdate` still work) and removed
+  the build-time sw version sync script after it broke same-version
+  rebuilds on Render (see 0.3.2-a) — SW VERSION is now bumped by hand per
+  the AGENTS.md procedure
+- added `pwa-splash-preview.html` (repo root, throwaway) to preview the
+  real Android splash layout while choosing colors
+
 ## 0.3.2-a — 2026-12-09
 
 - PWA (P-004): the app is now installable and self-updating. `manifest.json`

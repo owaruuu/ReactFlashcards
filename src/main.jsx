@@ -42,6 +42,10 @@ import IsTakingTest from "./routes/guards/IsTakingTest";
 import KanjiSetsListView from "./routes/views/KanjiSetsListView";
 import KanjisListView from "./routes/views/KanjisListView";
 import { version as APP_VERSION } from "./utils/version.js";
+import {
+    STORED_VERSION_KEY,
+    clearCachesAndUnregister,
+} from "./utils/pwa.js";
 import LecturesRoute from "./routes/LecturesRoute.jsx";
 import FavoritesView from "./components/LectureList/FavoritesView";
 import CombinedSessionView from "./routes/views/CombinedSessionView";
@@ -231,8 +235,6 @@ console.log(`version - ${APP_VERSION}`);
 //    the installed app always checks for an update.
 // 4. controllerchange (a new worker just took over) -> overlay + reload.
 // ------------------------------------------------------------------
-const STORED_VERSION_KEY = "renshuu:appVersion";
-
 let isReloading = false;
 let overlayShownAt = 0;
 const MIN_UPDATING_MS = 1000;
@@ -250,7 +252,7 @@ function showUpdatingScreen() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#f5fcff",
+        background: "#005ca7",
         zIndex: "999999",
         touchAction: "none",
     });
@@ -262,7 +264,7 @@ function showUpdatingScreen() {
         color: "white",
         fontWeight: 600,
         textAlign: "center",
-        backgroundColor: "#005ca7",
+        backgroundColor: "#000000",
         textTransform: "uppercase",
     });
     overlay.appendChild(msg);
@@ -309,21 +311,6 @@ function reloadWhenOnline() {
         }
     };
     void attempt();
-}
-
-async function clearCachesAndUnregister() {
-    try {
-        if ("caches" in window) {
-            const keys = await caches.keys();
-            await Promise.all(keys.map((key) => caches.delete(key)));
-        }
-        if ("serviceWorker" in navigator) {
-            const regs = await navigator.serviceWorker.getRegistrations();
-            await Promise.all(regs.map((reg) => reg.unregister()));
-        }
-    } catch {
-        // ignore — reload anyway
-    }
 }
 
 // --- Sync checks BEFORE rendering, so the "Updating…" screen appears

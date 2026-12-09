@@ -2,9 +2,11 @@
 // Run once after changing the logo: `node scripts/generate-pwa-icons.mjs`
 //
 // Every icon is the penguin centered on the app blue (the $background-blue
-// from src/Styles/_Theme.scss). The maskable variant keeps the art smaller
-// because Android crops maskable icons into a circle: the art must stay
-// inside the central safe zone or the beak/telescope get cut off.
+// from src/Styles/_Theme.scss). The maskable variant keeps the art a bit
+// smaller than the regular icons because Android crops maskable icons into
+// a circle — but 0.66 (the classic safe-zone recommendation) made the
+// generated splash icon look tiny on the phone, so it sits at 0.75: bigger
+// on the splash screen, with the round mask only grazing the art's edges.
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,7 +25,7 @@ const BACKGROUND = { r: 31, g: 154, b: 225, alpha: 1 };
 const VARIANTS = [
     { file: "icon-192.png", size: 192, artRatio: 0.78 },
     { file: "icon-512.png", size: 512, artRatio: 0.78 },
-    { file: "icon-maskable-512.png", size: 512, artRatio: 0.66 },
+    { file: "icon-maskable-512.png", size: 512, artRatio: 0.75 },
     { file: "apple-touch-icon.png", size: 180, artRatio: 0.8 },
 ];
 
