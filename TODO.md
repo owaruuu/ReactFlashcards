@@ -188,12 +188,15 @@ cross-origin, so API/lecture responses are never cached).
   replaced `staleTime: Infinity`, which made refetching impossible; 5 min
   `LECTURE_STALE_TIME` shared const)
 - [x] Decide: bump the SW `VERSION` constant manually alongside version
-  bumps, or inject it at build time. (DECIDED: inject —
-  `scripts/sync-sw-version.mjs` rewrites VERSION in `public/sw.js` from the
-  active string in `src/utils/version.js`, wired as the first step of
-  `npm run build`; a version bump now also ships the SW update with no
-  extra step. The AGENTS.md bump procedure needs no change: it already
-  runs `npm run build`)
+  bumps, or inject it at build time. (DECIDED: manual — the build-time
+  sync script was dropped. It only bought the pre-paint update ceremony,
+  and it had a real bug: on any rebuild of the same version the replace
+  produced a byte-identical file, which the `updated === sw` guard
+  misread as "line not found" and threw, breaking Render builds. Updates
+  reach installed apps regardless via network-first navigations + the
+  localStorage version guard; the hardcoded short VERSION in `sw.js`
+  (bumped by hand per the AGENTS.md procedure) adds the overlay
+  ceremony. Render build command stays `tsc && vite build`.)
 - [ ] Verify: `npm run build` + `vite preview`, install on phone, offline
   reopen, and a fake-update test (bump SW version → redeploy → reopen →
   overlay + reload). (partial: build passes, jest 11/11 passing on the

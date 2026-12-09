@@ -17,11 +17,13 @@ holds the full versioned string shown in the console.
   untouched; opening the installed app checks for updates and auto-reloads
   behind an "Actualizando la app…" overlay (adapted from the peace tour
   project)
-- `scripts/sync-sw-version.mjs` runs as the first step of `npm run build`:
-  it rewrites the SW VERSION from `src/utils/version.js`, so a version
-  bump pushed to `develop` ships the update to installed apps
-  automatically (Render build command must be `npm run build`, not
-  `tsc && vite build`)
+- service worker updates: the short `VERSION` constant in `public/sw.js`
+  is bumped by hand as part of the version bump procedure (added to
+  AGENTS.md); a build-time version-sync script was tried and dropped
+  after it broke rebuilds of the same version. Updates reach installed
+  apps even without the SW bump: network-first navigations deliver the
+  fresh HTML and the version guard in `main.jsx` clears stale caches.
+  Render build command stays `tsc && vite build`
 - lecture data freshness: `useAllLecturesDataQuery` and `useLectureQuery`
   now refetch on window focus when data is older than 5 minutes
   (`LECTURE_STALE_TIME`); `useLectureQuery` had `staleTime: Infinity`,

@@ -6,14 +6,16 @@
 //   cache (app shell: html, js, css, icons).
 // - Offline: everything is served from the cache.
 // - Updates: navigations (index.html) go network-first, so an online open
-//   always enters the latest build. Changing VERSION invalidates the old
-//   caches and — because it changes this file's bytes — makes the browser
-//   detect the new worker (main.jsx shows the overlay and auto-reloads).
+//   always enters the latest build, and the version guard in main.jsx
+//   clears stale caches when the app version changes. Bumping VERSION
+//   additionally makes the browser detect this file as a new worker
+//   (overlay + auto-reload before the old app paints).
 //
-// VERSION is rewritten at build time by scripts/sync-sw-version.mjs from
-// src/utils/version.js, so a version bump is the only step needed to ship
-// an update to installed apps.
-const VERSION = "0.3.2-a - 09/12/2026 - PWA: installable app with auto-update (manifest, pengi icons, service worker shell, overlay auto-reload on deploy), lecture queries refetch on window focus after 5 min";
+// VERSION is bumped BY HAND as part of the version bump procedure (see
+// AGENTS.md) — keep it in sync with src/utils/version.js. If a bump is
+// forgotten, updates still reach installed apps through the fresh HTML
+// and the version guard; the SW change just makes the update smoother.
+const VERSION = "0.3.2-a";
 const CACHE = `renshuu-v${VERSION}`;
 
 self.addEventListener("install", () => {
