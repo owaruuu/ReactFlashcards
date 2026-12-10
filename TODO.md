@@ -197,12 +197,12 @@ cross-origin, so API/lecture responses are never cached).
   localStorage version guard; the hardcoded short VERSION in `sw.js`
   (bumped by hand per the AGENTS.md procedure) adds the overlay
   ceremony. Render build command stays `tsc && vite build`.)
-- [ ] Verify: `npm run build` + `vite preview`, install on phone, offline
+- [x] Verify: `npm run build` + `vite preview`, install on phone, offline
   reopen, and a fake-update test (bump SW version → redeploy → reopen →
   overlay + reload). (partial: build passes, jest 11/11 passing on the
   affected utils — the `aws.test.js` ESM import failure is pre-existing on
   a clean tree; `vite preview` smoke test confirmed index/manifest/sw.js/
-  icons all serve correctly. Remaining: deploy and test on the phone)
+  icons all serve correctly. Deployed and phone-tested 10/12/2026)
 - [x] Debug routes for testing the PWA screens: `/pwa-debug`
   (`src/routes/PwaDebugView.jsx`) shows live SW state (registration,
   controller, caches, stored vs app version) with buttons for
@@ -323,30 +323,47 @@ checking; options ranked, pick incrementally):
 
 Part A — normalize sets:
 
-- [ ] A1 data decisions: drop `termList` entirely or keep non-studyable
-  per-kanji example words; keep old list as `legacyTermList` or hard-delete;
-  migration mechanics (manual DynamoDB edit vs script — check item count;
-  sets are the 2 premium ones).
-- [ ] A2 `LecturesRoute.jsx`: `insertSessionData` builds ONE `kanjiListObject`
-  id map; `recognize_*` and `write_*` both key off `kanjiList`.
-- [ ] A2 `LecturesRoute.jsx`: `calculateAmountReady` — both amounts computed
-  from `kanjiList` (same count, different availability per direction).
-- [ ] A2 `LecturesRoute.jsx`: `getProgress` buckets both directions from the
-  same list.
-- [ ] A2 `KanjiSessionTabs.jsx`: both tabs receive `lecture.kanjiList`.
-- [ ] A2 `ReviewView.jsx`: `termsDict` for `recognize` reads `kanjiList` too.
-- [ ] A2 new `RecognizeKanjiCard`: front = kanji (SVG via
-  `useGetKanjiSvgDataQuery` or text glyph), back = meaning(s).
-- [ ] A2 `LectureButton.jsx`: display becomes `N Kanji` (drop words count),
-  keep the two direction progress columns.
-- [ ] A2 `TermListView.jsx`: "Lista Palabras" heading is wrong for kanji —
-  make it conditional.
-- [ ] A2 dead-code sweep (confirm zero imports, delete, `npm run build`):
-  `KanjiSetsListView.jsx`, `KanjisListView.jsx`, `KanjiRecognizeCard.jsx`,
-  `KanjiItem.jsx`, `KanjiSetRoute.jsx`; `RecognizeItem.jsx` /
-  `RecognizeTermCard.jsx` become kanji-unused.
-- [ ] A2 smoke test: both tabs render from the same list; recognize session
-  shows kanji → meaning; old write progress still resolves on a studied kanji.
+- [x] A1 data decisions (DECIDED 10/12/2026: leave the `kanjiSets` table
+  untouched — `termList` stays in the server JSON but the frontend ignores
+  it; no `legacyTermList` attribute, no DynamoDB migration). The id-collision
+  problem is solved by RENAMING the recognize attributes instead of cleaning
+  data: `recognize_session/terms_data/terms_levels` (word-id-keyed, would
+  collide with kanji ids) → `recognize_kanji_session/recognize_kanji_data/
+  recognize_kanji_levels` (fresh, start empty). Write keeps its legacy
+  `_terms_` names (already kanji-id-keyed; renaming would orphan existing
+  write progress). The mapping lives in
+  `src/constants/studyAttributes.ts` (`getDirectionAttributes`).
+- [x] A2 `LecturesRoute.jsx`: `insertSessionData` builds ONE `kanjiListObject`
+  id map; recognize reads `recognize_kanji_*` from the userData rows
+  (old `recognize_*` row attributes are orphans now), write keeps
+  `write_*`. `termListObject` build dropped for kanji sets.
+- [x] A2 `LecturesRoute.jsx`: `calculateAmountReady` — both amounts computed
+  from `kanjiList` (mutes/levels per direction, counts identical).
+- [x] A2 `LecturesRoute.jsx`: `getProgress` buckets both directions from
+  `kanjiList` (recognize from `recognize_kanji_levels`).
+- [x] A2 `KanjiSessionTabs.jsx`: both tabs receive `lecture.kanjiList`;
+  recognize reads the renamed attributes.
+- [x] A2 `ReviewView.jsx`: `termsDict` for `recognize` reads `kanjiList` too;
+  every `${lang}_*` attribute literal replaced by a single
+  `getDirectionAttributes(lang)` lookup (session reads, `fixSession`,
+  points mutation, term options, card states).
+- [x] A2 new `RecognizeKanjiCard`: front = kanji text glyph (TermCard-based,
+  size capped like word cards), answer = meaning. (SVG variant not needed
+  for now — text glyph is fine for recognition.)
+- [x] A2 `LectureButton.jsx`: display becomes `N Kanji` (drop words count),
+  both progress columns total `kanjiList`.
+- [x] A2 `TermListView.jsx`: heading conditional — "Lista Kanji" on kanji
+  view; recognize/write tabs share a new `KanjiTermList` (replaces
+  `RecognizeTermList`/`WriteTermList`; `WriteItem` grew a `language` prop).
+- [x] A2 dead-code sweep (confirmed zero importers, deleted, build passes):
+  `KanjiSetRoute.jsx`, `KanjiSetsListView.jsx`, `KanjisListView.jsx`,
+  `KanjiRecognizeCard.jsx`, `KanjiItem.jsx`, `RecognizeTermList.jsx`,
+  `WriteTermList.jsx`, `RecognizeItem.jsx`, `RecognizeTermCard.jsx` +
+  their `main.jsx` imports.
+- [x] A2 smoke test: both tabs render from the same list; recognize session
+  shows kanji → meaning; old write progress still resolves on a studied kanji;
+  recognize mute/star writes land in `recognize_kanji_data` (network tab).
+  (done live 10/12/2026; `npm run build` passed)
 
 Part B — smart panel:
 
@@ -388,8 +405,9 @@ test after each: login → `/lectures/kanji` → panel/set → session → answe
 levels move. `npm run build` as the safety net.
 
 **Open questions / risks:**
-- A1: drop `termList` entirely, or keep example words per kanji (non-studyable)?
-- A1: `legacyTermList` in the table, or hard-delete?
+- A1 (RESOLVED 10/12/2026): `termList` left in the table, ignored by the
+  frontend; no `legacyTermList`, no DynamoDB migration. Id collisions solved
+  with the `recognize_kanji_*` rename instead.
 - B2: `KanjiCombinedSessionView` (recommended) vs bending `ReviewView` to
   multi-lecture data (more invasive).
 - C5: trace/peek acceptable with the self-graded SRS, or skip?

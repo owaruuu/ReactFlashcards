@@ -5,6 +5,27 @@ the same numeric version; numeric bumps reset the letter to `-a` for real
 features/fixes. `package.json` holds the numeric version; `src/utils/version.js`
 holds the full versioned string shown in the console.
 
+## 0.3.3-a — 2026-12-10
+
+- kanji lessons rework, Part A (P-005): recognize and write now study the
+  SAME `kanjiList` of each kanji set ("one list, two directions", like the
+  japanese/spanish sets); the word-based `termList` is ignored on the
+  frontend (table untouched, no data migration)
+- recognize userData attributes renamed to `recognize_kanji_session` /
+  `recognize_kanji_data` / `recognize_kanji_levels` — the old word-id-keyed
+  progress would collide numerically with kanji ids and corrupt the new
+  recognize direction; old recognize data is left as ignored orphans.
+  Write keeps its legacy `write_*` names so existing write progress keeps
+  resolving. All attribute names route through
+  `src/constants/studyAttributes.ts` (`getDirectionAttributes`)
+- new `RecognizeKanjiCard` (kanji glyph → meaning) for the recognize
+  review; recognize and write term-list tabs share a new `KanjiTermList`;
+  "Lista Kanji" heading on kanji view; lecture buttons show `N Kanji` only
+  with both progress columns totalling the kanjiList
+- deleted 9 dead kanji files (`KanjiSetRoute`, `KanjiSetsListView`,
+  `KanjisListView`, `KanjiRecognizeCard`, `KanjiItem`, `RecognizeTermList`,
+  `WriteTermList`, `RecognizeItem`, `RecognizeTermCard`)
+
 ## 0.3.2-b — 2026-12-09
 
 - bigger splash icon: regenerated `icon-maskable-512.png` with the art at
