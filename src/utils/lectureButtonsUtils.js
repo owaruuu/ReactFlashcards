@@ -70,7 +70,10 @@ function byLastReviewed(lang, dir = 1) {
 }
 
 function getLastReviewedTime(lecture, lang) {
-    const lastReviewed = lecture[`${lang}_session`]?.lastReviewed;
+    //recognize uses the renamed recognize_kanji_session after P-005
+    const sessionName =
+        lang === "recognize" ? "recognize_kanji_session" : `${lang}_session`;
+    const lastReviewed = lecture[sessionName]?.lastReviewed;
     return lastReviewed ? new Date(lastReviewed).getTime() : null;
 }
 

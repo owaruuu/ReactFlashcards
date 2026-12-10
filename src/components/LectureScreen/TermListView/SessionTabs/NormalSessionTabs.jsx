@@ -77,9 +77,11 @@ function getProgress(lectureData, lecture, isKanjiView) {
 
     const leftLevels = getLevels(
         lectureData[
-            isKanjiView ? "recognize_terms_levels" : "japanese_terms_levels"
+            isKanjiView
+                ? "recognize_kanji_levels"
+                : "japanese_terms_levels"
         ],
-        lecture.termList.length,
+        isKanjiView ? lecture.kanjiList.length : lecture.termList.length,
     );
     const rightLevels = getLevels(
         lectureData[

@@ -12,6 +12,9 @@ const WriteItem = (props) => {
         queryIsRefetching,
         hasQueryData,
         onIconClick,
+        //kanji normalization (P-005): recognize and write render the same
+        //kanji rows; language decides which direction's data they mutate
+        language = "write",
     } = props;
 
     const classNames = termData ? `kanjiItem ${termData}` : "kanjiItem";
@@ -32,7 +35,7 @@ const WriteItem = (props) => {
                     queryIsRefetching={queryIsRefetching}
                     hasQueryData={hasQueryData}
                     state={termData}
-                    language={"write"}
+                    language={language}
                     onIconClick={onIconClick}
                     termId={term.id}
                 />

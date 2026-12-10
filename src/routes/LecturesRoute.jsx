@@ -7,6 +7,7 @@ import { getLessons } from "../aws/aws.js";
 import { useAllLecturesDataQuery } from "../hooks/userDataQueryHook.js";
 import { Spinner } from "react-bootstrap";
 import { isAvailable } from "../utils/dateUtils.js";
+import { getDirectionAttributes } from "../constants/studyAttributes";
 
 const LecturesRoute = (props) => {
     // const { perms } = props;
@@ -352,9 +353,9 @@ function buildLectureData(dataArray) {
             spanish_session: element["spanish_session"],
             spanish_terms_data: element["spanish_terms_data"],
             spanish_terms_levels: element["spanish_terms_levels"],
-            recognize_session: element["recognize_session"],
-            recognize_terms_data: element["recognize_terms_data"],
-            recognize_terms_levels: element["recognize_terms_levels"],
+            recognize_kanji_session: element["recognize_kanji_session"],
+            recognize_kanji_data: element["recognize_kanji_data"],
+            recognize_kanji_levels: element["recognize_kanji_levels"],
             write_session: element["write_session"],
             write_terms_data: element["write_terms_data"],
             write_terms_levels: element["write_terms_levels"],
@@ -412,13 +413,10 @@ function insertSessionData(lectures, dataObject) {
     });
 
     filledKanjiSets = filledKanjiSets.map((lecture) => {
-        lecture["termListObject"] = {};
-
-        lecture.termList.map((term) => {
-            lecture["termListObject"][term.id] = term;
-        });
-
-        //NEW agregar mapa de kanjis
+        //kanji normalization (P-005): recognize and write both study the
+        //kanjiList, so only the kanji id map is needed. termList stays on
+        //the lecture object (server data) but is ignored, and the old
+        //word-keyed recognize_* attributes are orphans we no longer read.
         lecture["kanjiListObject"] = {};
 
         lecture.kanjiList.map((kanji) => {
@@ -426,21 +424,21 @@ function insertSessionData(lectures, dataObject) {
         });
 
         if (dataObject[lecture.lectureId]) {
-            if (dataObject[lecture.lectureId]["recognize_session"]) {
-                lecture["recognize_session"] =
-                    dataObject[lecture.lectureId]["recognize_session"];
+            if (dataObject[lecture.lectureId]["recognize_kanji_session"]) {
+                lecture["recognize_kanji_session"] =
+                    dataObject[lecture.lectureId]["recognize_kanji_session"];
             }
             if (dataObject[lecture.lectureId]["write_session"]) {
                 lecture["write_session"] =
                     dataObject[lecture.lectureId]["write_session"];
             }
-            if (dataObject[lecture.lectureId]["recognize_terms_data"]) {
-                lecture["recognize_terms_data"] =
-                    dataObject[lecture.lectureId]["recognize_terms_data"];
+            if (dataObject[lecture.lectureId]["recognize_kanji_data"]) {
+                lecture["recognize_kanji_data"] =
+                    dataObject[lecture.lectureId]["recognize_kanji_data"];
             }
-            if (dataObject[lecture.lectureId]["recognize_terms_levels"]) {
-                lecture["recognize_terms_levels"] =
-                    dataObject[lecture.lectureId]["recognize_terms_levels"];
+            if (dataObject[lecture.lectureId]["recognize_kanji_levels"]) {
+                lecture["recognize_kanji_levels"] =
+                    dataObject[lecture.lectureId]["recognize_kanji_levels"];
             }
             if (dataObject[lecture.lectureId]["write_terms_data"]) {
                 lecture["write_terms_data"] =
@@ -546,19 +544,20 @@ function calculateAmountReady(lecturesObject) {
         let aAmountReviewedToday = 0;
         let bAmountReviewedToday = 0;
 
-        const recognizeData = lecture["recognize_terms_data"]
-            ? lecture["recognize_terms_data"]
+        const recognizeData = lecture["recognize_kanji_data"]
+            ? lecture["recognize_kanji_data"]
             : {}; //ADD default value
         const writeData = lecture["write_terms_data"]
             ? lecture["write_terms_data"]
             : {}; //ADD default value
-        const recognizeLevelsData = lecture["recognize_terms_levels"];
+        const recognizeLevelsData = lecture["recognize_kanji_levels"];
         const writeLevelsData = lecture["write_terms_levels"];
 
         //NEW ahora revisa que el id del muted exista en la leccion
+        //kanji normalization (P-005): both directions key off kanjiList
         if (recognizeData) {
             Object.entries(recognizeData).forEach((element) => {
-                if (lecture["termListObject"][element[0]]) {
+                if (lecture["kanjiListObject"][element[0]]) {
                     if (element[1] === "muted") {
                         aMuted += 1;
                     }
@@ -600,7 +599,7 @@ function calculateAmountReady(lecturesObject) {
         }
 
         amountReady.kanjiSets[lecture.lectureId] = {
-            aAmount: lecture.termList.length - aMuted - aAmountReviewedToday,
+            aAmount: lecture.kanjiList.length - aMuted - aAmountReviewedToday,
             bAmount: lecture.kanjiList.length - bMuted - bAmountReviewedToday,
         };
     });
@@ -614,8 +613,8 @@ function getProgress(lectureData, lecturesObject) {
     for (const [key, value] of Object.entries(lectureData)) {
         progress[key] = {
             recognize: getLevels(
-                value["recognize_terms_levels"],
-                lecturesObject[key]?.termList?.length || 0,
+                value["recognize_kanji_levels"],
+                lecturesObject[key]?.kanjiList?.length || 0,
             ),
             write: getLevels(
                 value["write_terms_levels"],

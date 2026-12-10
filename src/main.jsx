@@ -27,7 +27,6 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import LectureRoute from "./routes/LectureRoute";
 import LectureListView from "./components/LectureList/LectureListView";
 import HasPermissionRoute from "./routes/guards/HasPermsRoute";
-import KanjiSetRoute from "./routes/KanjiSetRoute";
 import TermListView from "./routes/views/TermListView";
 import UserPanelView from "./routes/views/UserPanelView";
 import TestRoute from "./routes/TestRoute";
@@ -39,8 +38,6 @@ import LastResultView from "./routes/views/LastResultView";
 import HighScoreView from "./routes/views/HighScoreView";
 import TryTestView from "./routes/views/TryTestView";
 import IsTakingTest from "./routes/guards/IsTakingTest";
-import KanjiSetsListView from "./routes/views/KanjiSetsListView";
-import KanjisListView from "./routes/views/KanjisListView";
 import { version as APP_VERSION } from "./utils/version.js";
 import {
     STORED_VERSION_KEY,

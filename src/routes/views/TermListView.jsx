@@ -15,8 +15,8 @@ import NormalSessionTabs from "../../components/LectureScreen/TermListView/Sessi
 import KanjiSessionTabs from "../../components/LectureScreen/TermListView/SessionTabs/KanjiSessionTabs";
 import NormalTermList from "../../components/LectureScreen/TermListView/SessionTabs/TermLists/NormalTermList";
 import SpanishTermList from "../../components/LectureScreen/TermListView/SessionTabs/TermLists/SpanishTermList";
-import RecognizeTermList from "../../components/LectureScreen/TermListView/SessionTabs/TermLists/RecognizeTermList";
-import WriteTermList from "../../components/LectureScreen/TermListView/SessionTabs/TermLists/WriteTermList";
+import KanjiTermList from "../../components/LectureScreen/TermListView/SessionTabs/TermLists/KanjiTermList";
+import { getDirectionAttributes } from "../../constants/studyAttributes";
 import { FaStarOfLife } from "react-icons/fa";
 
 // path: "/lectures/:lectureId",
@@ -79,11 +79,14 @@ const TermListView = () => {
     //funcion para los botones de highlight y mute
     //No va con fecha ya que no cuenta como estudio en si
     function onIconClick(language, termId, newValue) {
+        //attribute names are direction-specific: recognize uses the renamed
+        //recognize_kanji_* attributes after the kanji normalization (P-005)
+        const attributes = getDirectionAttributes(language);
         termOptionsMutation.mutate({
             lectureId: lecture.lectureId,
-            attributeName: `${language}_terms_data`,
+            attributeName: attributes.termsData,
             newValue: {
-                ...lectureQuery.data.data[`${language}_terms_data`],
+                ...lectureQuery.data.data[attributes.termsData],
                 [termId]: newValue,
             },
         });
@@ -115,20 +118,22 @@ const TermListView = () => {
     );
 
     const recognizeTermList = (
-        <RecognizeTermList
+        <KanjiTermList
             lecture={lecture}
+            language="recognize"
             globalQuery={allLecturesDataQuery}
             lectureQuery={lectureQuery}
-            queryData={lectureQuery.data?.data?.["recognize_terms_data"]}
-            sessionData={lectureQuery.data?.data?.["recognize_session"]}
+            queryData={lectureQuery.data?.data?.["recognize_kanji_data"]}
+            sessionData={lectureQuery.data?.data?.["recognize_kanji_session"]}
             onIconClick={onIconClick}
             loggedIn={loggedIn}
             isKanjiView={isKanjiView}
         />
     );
     const writeTermList = (
-        <WriteTermList
+        <KanjiTermList
             lecture={lecture}
+            language="write"
             globalQuery={allLecturesDataQuery}
             lectureQuery={lectureQuery}
             queryData={lectureQuery.data?.data?.["write_terms_data"]}
@@ -204,7 +209,7 @@ const TermListView = () => {
             </div>
             {/* <UpperDivider /> */}
             <div className="termListDiv">
-                <h2>Lista Palabras</h2>
+                <h2>{isKanjiView ? "Lista Kanji" : "Lista Palabras"}</h2>
                 {/* {logData} */}
                 {tabs}
             </div>

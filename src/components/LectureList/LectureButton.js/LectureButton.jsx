@@ -121,7 +121,11 @@ const LectureButton = (props) => {
                     <>
                         <ProgressSection
                             progress={localProgress.left}
-                            total={amount.termList}
+                            total={
+                                isKanjiView
+                                    ? amount.kanjiList
+                                    : amount.termList
+                            }
                         />
                         <SessionSection
                             allLecturesDataQueryStatus={
@@ -135,8 +139,12 @@ const LectureButton = (props) => {
             </div>
             <div className="title">
                 <div className="terms">
-                    <span>{amount.termList} Palabras</span>
-                    {isKanjiView && <span> - {amount.kanjiList} Kanji</span>}
+                    {isKanjiView ? (
+                        //kanji normalization (P-005): sets are kanji-only
+                        <span>{amount.kanjiList} Kanji</span>
+                    ) : (
+                        <span>{amount.termList} Palabras</span>
+                    )}
                 </div>
                 <span className="lectureButtonTitle">
                     {lectureName}{" "}

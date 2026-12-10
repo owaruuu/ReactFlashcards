@@ -15,7 +15,10 @@ const HasActiveStudySession = () => {
     const [activeStudySession, setActiveStudySession] = useState(0);
 
     useEffect(() => {
-        const termsIds = lectureQuery?.data?.data?.[`${lang}_session`]?.terms;
+        //recognize uses the renamed recognize_kanji_session after P-005
+        const sessionName =
+            lang === "recognize" ? "recognize_kanji_session" : `${lang}_session`;
+        const termsIds = lectureQuery?.data?.data?.[sessionName]?.terms;
         //verificar que tengo ids en esta sesionasdas
 
         if (!termsIds) {

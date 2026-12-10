@@ -12,6 +12,7 @@ import {
 import { getComingTerms } from "../../../utils/sessionUtils";
 import { isAvailable, ONE_HOUR } from "../../../utils/dateUtils";
 import { selectSmartTerms } from "../../../utils/termSelection";
+import { getDirectionAttributes } from "../../../constants/studyAttributes";
 import { useNavigate } from "react-router-dom";
 import { ReactSVG } from "react-svg";
 import ComingTerms from "../ComingTerms/ComingTerms.jsx";
@@ -165,7 +166,9 @@ const SessionControls = ({
         try {
             await lectureSessionMutation.mutateAsync({
                 lectureId: lectureId,
-                attributeName: `${language}_session`,
+                //direction-specific attribute name: recognize uses the
+                //renamed recognize_kanji_session after P-005
+                attributeName: getDirectionAttributes(language).session,
                 newValue: newValue,
             });
             changeToReviewScreen();

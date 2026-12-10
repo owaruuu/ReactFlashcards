@@ -72,8 +72,8 @@ export async function getLectureData(lectureId) {
             spanish_terms_data: {},
             japanese_session: {},
             spanish_session: {},
-            recognize_session: {},
-            recognize_terms_data: {},
+            recognize_kanji_session: {},
+            recognize_kanji_data: {},
             write_session: {},
             write_terms_data: {},
         };

@@ -19,7 +19,7 @@ import { getLectureQueryString } from "../../utils/utils";
 import { useOutletContext } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import NormalTermCard from "../../components/LearnScreen/NormalTermCard";
-import RecognizeTermCard from "../../components/LearnScreen/Flashcards/RecognizeTermCard";
+import RecognizeKanjiCard from "../../components/LearnScreen/Flashcards/RecognizeKanjiCard";
 import WriteKanjiCard from "../../components/LearnScreen/Flashcards/WriteKanjiCard";
 import DisappearingElement from "../../components/Misc/DisappearingElement";
 import AnswerButtons from "../../components/ReviewView/AnswerButtons.jsx";
@@ -29,6 +29,7 @@ import {
     getShortTime,
     normalizeDate,
 } from "../../utils/dateUtils";
+import { getDirectionAttributes } from "../../constants/studyAttributes";
 
 const HOURS_MIN = 12;
 
@@ -49,15 +50,20 @@ const ReviewView = (props) => {
         ? `/lectures/kanji/${lecture.lectureId}`
         : `/lectures/${lecture.lectureId}`;
 
+    //userData attribute names for this direction (recognize uses the
+    //renamed recognize_kanji_* attributes after the kanji normalization)
+    const attributes = getDirectionAttributes(lang);
+
     const [showModal, setShowModal] = useState(false);
     const [showAnswer, setShowAnswer] = useState(false);
     const [disappearingCards, setDisappearingCards] = useState([]);
     const [feedbackMessage, setFeedbackMessage] = useState("");
 
     //diccionario de terminos para poder acceder a los terminos en o(n)
+    //kanji normalization (P-005): recognize studies the kanjiList too
     const [termsDict] = useState(() => {
         const termsDict = {};
-        if (lang === "write") {
+        if (lang === "write" || lang === "recognize") {
             lecture.kanjiList.forEach((term) => {
                 termsDict[term.id] = term;
             });
@@ -89,8 +95,8 @@ const ReviewView = (props) => {
     }, []);
 
     //acceder a terminos directamente
-    const termsIds = lectureQuery.data.data[`${lang}_session`].terms;
-    const termsQueryData = lectureQuery.data.data[`${lang}_terms_levels`];
+    const termsIds = lectureQuery.data.data[attributes.session].terms;
+    const termsQueryData = lectureQuery.data.data[attributes.termsLevels];
 
     const handleOptionsButtonClick = (state) => {
         setShowModal(state);
@@ -114,7 +120,7 @@ const ReviewView = (props) => {
     };
 
     async function fixSession() {
-        let dbSessionTermIds = lectureQuery.data.data[`${lang}_session`].terms;
+        let dbSessionTermIds = lectureQuery.data.data[attributes.session].terms;
         let validSessionIds = [];
 
         dbSessionTermIds.forEach((id) => {
@@ -124,10 +130,10 @@ const ReviewView = (props) => {
         });
 
         const newValue = {
-            options: lectureQuery.data.data[`${lang}_session`].options,
+            options: lectureQuery.data.data[attributes.session].options,
             terms: validSessionIds,
             lastReviewed:
-                lectureQuery.data.data[`${lang}_session`].lastReviewed,
+                lectureQuery.data.data[attributes.session].lastReviewed,
         };
 
         try {
@@ -138,7 +144,7 @@ const ReviewView = (props) => {
             await lectureCreateSessionMutation.mutateAsync(
                 {
                     lectureId: lecture.lectureId,
-                    attributeName: `${lang}_session`,
+                    attributeName: attributes.session,
                     newValue: newValue,
                 },
                 {
@@ -163,11 +169,12 @@ const ReviewView = (props) => {
     async function onIconClick(language, termId, newValue) {
         try {
             setFeedbackMessage("Modificando termino...");
+            const termAttributes = getDirectionAttributes(language);
             await termOptionsMutation.mutateAsync({
                 lectureId: lecture.lectureId,
-                attributeName: `${language}_terms_data`,
+                attributeName: termAttributes.termsData,
                 newValue: {
-                    ...lectureQuery.data.data[`${language}_terms_data`],
+                    ...lectureQuery.data.data[termAttributes.termsData],
                     [termId]: newValue,
                 },
             });
@@ -200,8 +207,8 @@ const ReviewView = (props) => {
             lectureSessionAndPointsMutation.mutate(
                 {
                     lectureId: lecture.lectureId,
-                    attributeName: `${lang}_session`,
-                    pointsAttributeName: `${lang}_terms_levels`,
+                    attributeName: attributes.session,
+                    pointsAttributeName: attributes.termsLevels,
                     newValue: newValue,
                     newPoints: newLevelsInfo,
                     lastReviewed: new Date().toISOString(),
@@ -314,20 +321,20 @@ const ReviewView = (props) => {
             answerFunction={handleClick}
             flipped={lang === "spanish"}
             state={
-                lectureQuery.data?.data?.[`${lang}_terms_data`]?.[currentTermId]
+                lectureQuery.data?.data?.[attributes.termsData]?.[currentTermId]
             }
             levelsInfo={termsQueryData}
         />
     );
 
     const recognizeFlashCard = (
-        <RecognizeTermCard
+        <RecognizeKanjiCard
             termId={currentTermId}
             termsDict={termsDict}
             showAnswer={showAnswer}
             answerFunction={handleClick}
             state={
-                lectureQuery.data?.data?.[`${lang}_terms_data`]?.[currentTermId]
+                lectureQuery.data?.data?.[attributes.termsData]?.[currentTermId]
             }
             levelsInfo={termsQueryData}
         />
@@ -340,7 +347,7 @@ const ReviewView = (props) => {
             showAnswer={showAnswer}
             answerFunction={handleClick}
             state={
-                lectureQuery.data?.data?.[`${lang}_terms_data`]?.[currentTermId]
+                lectureQuery.data?.data?.[attributes.termsData]?.[currentTermId]
             }
             handleUndo={handleUndoClick}
             handleReset={handleResetClick}
@@ -354,7 +361,7 @@ const ReviewView = (props) => {
         clonedArray.shift();
 
         const newValue = {
-            options: lectureQuery.data.data[`${lang}_session`].options,
+            options: lectureQuery.data.data[attributes.session].options,
             terms: clonedArray,
             lastReviewed: new Date(),
         };
@@ -421,7 +428,7 @@ const ReviewView = (props) => {
                 key={uniqueKey}
                 killFunc={() => removeDisappearingCard()}
                 state={
-                    lectureQuery.data?.data?.[`${lang}_terms_data`]?.[
+                    lectureQuery.data?.data?.[attributes.termsData]?.[
                         currentTermId
                     ]
                 }
@@ -485,12 +492,12 @@ const ReviewView = (props) => {
                     queryStatus={lectureQuery.status}
                     queryIsRefetching={lectureQuery.isRefetching}
                     hasQueryData={
-                        lectureQuery.data?.data?.[`${lang}_terms_data`]
+                        lectureQuery.data?.data?.[attributes.termsData]
                             ? true
                             : false
                     }
                     state={
-                        lectureQuery.data?.data?.[`${lang}_terms_data`]?.[
+                        lectureQuery.data?.data?.[attributes.termsData]?.[
                             currentTermId
                         ]
                     } //
@@ -510,7 +517,7 @@ const ReviewView = (props) => {
                 {isTermAvailable ? (
                     <AnswerButtons
                         termLevelsData={
-                            lectureQuery.data.data[`${lang}_terms_levels`]
+                            lectureQuery.data.data[attributes.termsLevels]
                         }
                         currentTermId={currentTermId}
                         termsIds={termsIds}

@@ -3,16 +3,22 @@ import WriteItem from "./TermItems/WriteItem";
 import TermList from "../../../TermList";
 import { reorderTermsList } from "../../../../../utils/utils";
 
-const WriteTermList = (props) => {
+/**
+ * The term list of a kanji direction tab. Since the kanji normalization
+ * (P-005) both directions (recognize/write) study the same kanjiList, so
+ * this single list component serves both tabs; `language` only decides
+ * which direction's session/data/levels the term options mutate.
+ */
+const KanjiTermList = (props) => {
     const {
         lecture,
+        language,
         globalQuery,
         lectureQuery,
         queryData,
         onIconClick,
         loggedIn,
     } = props;
-    // console.log("🚀 ~ WriteTermList ~ props:", props);
 
     let termList = lecture.kanjiList;
     if (queryData) {
@@ -29,6 +35,7 @@ const WriteTermList = (props) => {
                 hasQueryData={queryData ? true : false}
                 termData={queryData?.[term.id]}
                 term={term}
+                language={language}
                 onIconClick={onIconClick}
                 showControls={loggedIn ? true : false}
                 loggedIn={loggedIn}
@@ -39,4 +46,4 @@ const WriteTermList = (props) => {
     return <TermList termItems={termItems} isWriteList></TermList>;
 };
 
-export default WriteTermList;
+export default KanjiTermList;

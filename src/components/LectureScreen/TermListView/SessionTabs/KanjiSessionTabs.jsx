@@ -27,10 +27,10 @@ const KanjiSessionTabs = (props) => {
                     termList={recognizeList}
                     language="recognize"
                     lectureId={lecture.lectureId}
-                    terms={lecture.termList}
-                    sessionData={lectureQueryData?.recognize_session}
-                    termsData={lectureQueryData?.recognize_terms_data}
-                    levelsData={lectureQueryData?.recognize_terms_levels}
+                    terms={lecture.kanjiList}
+                    sessionData={lectureQueryData?.recognize_kanji_session}
+                    termsData={lectureQueryData?.recognize_kanji_data}
+                    levelsData={lectureQueryData?.recognize_kanji_levels}
                     lectureQuery={lectureQuery}
                     amountCanLearn={amountCanLearn[lecture.lectureId].aAmount}
                     progress={localProgress.left}
