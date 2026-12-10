@@ -1,5 +1,6 @@
 export const version =
-"0.3.3-a - 10/12/2026 - kanji rework part A: recognize+write study the same kanjiList, recognize attributes renamed to recognize_kanji_* (id-collision fix), new RecognizeKanjiCard, 9 dead kanji files removed";
+"0.3.3-b - 10/12/2026 - kanji rework part B: smart study panel on /lectures/kanji (recognize+write groups, 30 most-needed kanji across filtered sets), kanji combined sessions on row 0 with dedicated review view";
+// "0.3.3-a - 10/12/2026 - kanji rework part A: recognize+write study the same kanjiList, recognize attributes renamed to recognize_kanji_* (id-collision fix), new RecognizeKanjiCard, 9 dead kanji files removed";
 // "0.3.2-b - 09/12/2026 - bigger maskable splash icon, header version tag, removed pwa debug route and broken sw version sync script";
 // "0.3.2-a - 09/12/2026 - PWA: installable app with auto-update (manifest, pengi icons, service worker shell, overlay auto-reload on deploy), lecture queries refetch on window focus after 5 min";
 // "0.3.1-e - 07/12/2026 - term options container renders without hasQueryData check, removed leftover LecturesRoute logs";

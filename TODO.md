@@ -386,18 +386,38 @@ Part B — smart panel:
   counting, muted/not-due exclusion (recognize state doesn't leak into
   write), glyph dedupe across sets, urgency under cap pressure, 30-item
   cap. (17/17 passing)
-- [ ] B2 routes `kanji/combined/:lang/study-session` (recognize|write) with
+- [x] B2 routes `kanji/combined/:lang/study-session` (recognize|write) with
   `LoggedInRoute`; view = small `KanjiCombinedSessionView` adapted from
-  `CombinedSessionView` (DECIDED unless it fights the multi-lecture case).
-- [ ] B2 handle emptied/expired active session gracefully; Continuar disabled
-  when no items.
-- [ ] B3 `KanjiSmartStudySection` in `LectureListView isKanjiView`, respecting
-  the current filters; two button groups with availability counters.
-- [ ] B3 row-0 cache seeding after creation (copy the
-  `queryClient.setQueryData` pattern from `SmartStudySection` — staleTime
-  matters here).
-- [ ] B3 verify a combined session writes points back to the RIGHT lecture row
-  (levels are per-lecture, session on row 0).
+  `CombinedSessionView` (done 10/12/2026 — static segment ranks above
+  `kanji/:lectureId`, no route conflict; invalid lang throws, same pattern
+  as `HasActiveStudySession`)
+- [x] B2 storage on userData row 0: `kanji_recognize_session` /
+  `kanji_write_session` (shape `{items, options, createdAt}`), attribute
+  name via the exported `kanjiCombinedSessionAttribute(direction)` helper
+  in `termSelection.js` so the panel and view can't drift. No backend
+  change. (done 10/12/2026)
+- [x] B2 view: `KanjiCombinedSessionView` — items `{kanjiId, lectureId}`
+  resolve against `AppContext.kanjiSets`; recognize renders
+  `RecognizeKanjiCard`, write renders `WriteKanjiCard` with canvas
+  ref/undo/reset plumbing (the reason for a dedicated view); answer flow
+  mirrors P-002 (per-lecture points write with the direction session passed
+  unchanged + row-0 shrink + global/per-lecture/row-0 cache syncs).
+- [x] B2 handle emptied/expired active session gracefully; Continuar
+  disabled when no items. (view renders "No tienes una sesion combinada de
+  kanji activa" + link back)
+- [x] B3 `KanjiSmartStudySection` in `LectureListView isKanjiView`, respecting
+  the current filters (sets filtered with `kanjiFilterState` via the same
+  `filterLectures` util the list uses); two button groups (Reconocer /
+  Escribir), each Continuar + Nuevo estudio with availability counters;
+  reuses `.smartStudySection` styles + small SCSS additions. (done
+  10/12/2026)
+- [x] B3 row-0 cache seeding after creation (the `queryClient.setQueryData`
+  pattern from `SmartStudySection` — useLectureQuery staleTime matters).
+- [x] B3 verify a combined session writes points back to the RIGHT lecture row
+  (levels are per-lecture, session on row 0). (verified live 10/12/2026:
+  smoke test passed — points to the right lecture's `recognize_kanji_*` /
+  `write_*` levels, row-0 session shrinks, sessions per direction track
+  independently, JLPT filters shape the counters)
 
 Part C — writing UX:
 

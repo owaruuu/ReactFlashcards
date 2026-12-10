@@ -5,6 +5,21 @@ the same numeric version; numeric bumps reset the letter to `-a` for real
 features/fixes. `package.json` holds the numeric version; `src/utils/version.js`
 holds the full versioned string shown in the console.
 
+## 0.3.3-b — 2026-12-10
+
+- kanji lessons rework, Part B (P-005): smart-session panel on
+  `/lectures/kanji` — two button groups (Reconocer / Escribir), each with
+  Continuar + Nuevo estudio. Creating picks the 30 most-needed kanji
+  across the sets matching the current JLPT filters
+  (`selectKanjiCombinedItems` — cross-set dedupe by glyph, urgency order,
+  shared `compareLevelsEntries`/`isPickable` extraction with the favorites
+  combined session; unit-tested in `termSelection.test.js`, 17/17)
+- kanji combined sessions stored on userData row 0 as
+  `kanji_recognize_session` / `kanji_write_session` (one per direction, no
+  backend change); `KanjiCombinedSessionView` renders recognize
+  (`RecognizeKanjiCard`) or write (`WriteKanjiCard` with canvas) and writes
+  each answer's SRS levels to the kanji's OWN lecture row
+
 ## 0.3.3-a — 2026-12-10
 
 - kanji lessons rework, Part A (P-005): recognize and write now study the

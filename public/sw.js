@@ -15,7 +15,7 @@
 // AGENTS.md) — keep it in sync with src/utils/version.js. If a bump is
 // forgotten, updates still reach installed apps through the fresh HTML
 // and the version guard; the SW change just makes the update smoother.
-const VERSION = "0.3.3-a";
+const VERSION = "0.3.3-b";
 const CACHE = `renshuu-v${VERSION}`;
 
 self.addEventListener("install", () => {
