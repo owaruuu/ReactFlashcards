@@ -111,11 +111,6 @@ const KanjiSmartStudySection = ({ lectures }) => {
                 loading={creating}
                 loadingMsg={"Creando sesion..."}
             />
-            <ReactSVG
-                src={PengiTelescopeSvg1}
-                className="smartStudyIcon"
-                renumerateIRIElements
-            />
             <div className="smartStudyInfo">
                 <p className="smartStudyTitle">
                     Estudio inteligente <ImLab />
