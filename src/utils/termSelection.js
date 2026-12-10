@@ -1,6 +1,7 @@
 import { isAvailable, ONE_HOUR } from "./dateUtils";
 import { levelToHours } from "./sessionUtils";
 import { shuffleArray } from "./utils";
+import { getDirectionAttributes } from "../constants/studyAttributes";
 
 export const MAX_SESSION_SIZE = 30;
 
@@ -10,42 +11,53 @@ export const MAX_SESSION_SIZE = 30;
 export const COMBINED_LECTURE_ID = 0;
 
 /**
+ * Urgency order between two levels entries: never-studied first, then
+ * lowest level, then oldest next review date.
+ *
+ * Shared by the term comparator and the session-item comparator so the
+ * combined sessions (P-002) and the kanji combined sessions (P-005) can
+ * never drift apart.
+ * @param {*} a levels entry `{ level, nextDate }` or undefined
+ * @param {*} b levels entry `{ level, nextDate }` or undefined
+ * @returns
+ */
+function compareLevelsEntries(a, b) {
+    //never-studied entries go first
+    if (!a && !b) {
+        return 0;
+    }
+
+    if (!a) {
+        return -1;
+    }
+
+    if (!b) {
+        return 1;
+    }
+
+    if (a.level < b.level) {
+        return -1;
+    } else if (a.level > b.level) {
+        return 1;
+    }
+
+    if (new Date(a.nextDate) < new Date(b.nextDate)) {
+        return -1;
+    } else if (new Date(a.nextDate) > new Date(b.nextDate)) {
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
  * Comparator factory: orders terms by study urgency — never-studied terms
  * first, then lowest level, then oldest next review date (ascending).
  * @param {*} levelsData map termId -> { level, nextDate }
  * @returns
  */
 export function byStudyUrgency(levelsData) {
-    function comparator(a, b) {
-        //never-studied terms go first
-        if (!levelsData[a.id] && !levelsData[b.id]) {
-            return 0;
-        }
-
-        if (!levelsData[a.id]) {
-            return -1;
-        }
-
-        if (!levelsData[b.id]) {
-            return 1;
-        }
-
-        if (levelsData[a.id].level < levelsData[b.id].level) {
-            return -1;
-        } else if (levelsData[a.id].level > levelsData[b.id].level) {
-            return 1;
-        }
-
-        if (new Date(levelsData[a.id].nextDate) < new Date(levelsData[b.id].nextDate)) {
-            return -1;
-        } else if (new Date(levelsData[a.id].nextDate) > new Date(levelsData[b.id].nextDate)) {
-            return 1;
-        }
-
-        return 0;
-    }
-
-    return comparator;
+    return (a, b) => compareLevelsEntries(levelsData[a.id], levelsData[b.id]);
 }
 
 /**
@@ -76,6 +88,19 @@ export function selectSmartTerms(terms, levelsData = {}, termsData = {}) {
  */
 function isDirectionDue(levelsEntry) {
     return !levelsEntry || isAvailable(levelsEntry.nextDate);
+}
+
+/**
+ * True when the item can be picked for a smart session in a direction:
+ * not muted in that direction and due (never studied, or its next review
+ * date has already passed). Shared by the combined sessions (P-002) and
+ * the kanji combined sessions (P-005).
+ * @param {*} data direction terms_data map (mute/highlight states)
+ * @param {*} levels direction terms_levels map (SRS entries)
+ * @param {*} id the term or kanji id
+ */
+function isPickable(data, levels, id) {
+    return data[id] !== "muted" && isDirectionDue(levels[id]);
 }
 
 /**
@@ -147,10 +172,16 @@ export function countSmartStudyTerms(lectures) {
 
             total += 1;
 
-            const japanesePickable =
-                !japaneseMuted && isDirectionDue(japaneseLevels[term.id]);
-            const spanishPickable =
-                !spanishMuted && isDirectionDue(spanishLevels[term.id]);
+            const japanesePickable = isPickable(
+                japaneseData,
+                japaneseLevels,
+                term.id,
+            );
+            const spanishPickable = isPickable(
+                spanishData,
+                spanishLevels,
+                term.id,
+            );
 
             if (!japanesePickable && !spanishPickable) {
                 return;
@@ -213,13 +244,12 @@ function collectCandidates(lectures) {
         const spanishData = lecture.spanish_terms_data ?? {};
 
         lecture.termList?.forEach((term) => {
-            const japaneseMuted = japaneseData[term.id] === "muted";
-            const spanishMuted = spanishData[term.id] === "muted";
-
-            const japaneseDue =
-                !japaneseMuted && isDirectionDue(japaneseLevels[term.id]);
-            const spanishDue =
-                !spanishMuted && isDirectionDue(spanishLevels[term.id]);
+            const japaneseDue = isPickable(
+                japaneseData,
+                japaneseLevels,
+                term.id,
+            );
+            const spanishDue = isPickable(spanishData, spanishLevels, term.id);
 
             if (!japaneseDue && !spanishDue) {
                 return;
@@ -276,34 +306,126 @@ function chooseDirection(japaneseDue, spanishDue, japaneseEntry, spanishEntry) {
 
 /**
  * Urgency order for session items: never-studied first, then lowest
- * level, then oldest next review date.
+ * level, then oldest next review date. Delegates to the shared entry
+ * comparator.
  */
 function byCandidateUrgency(a, b) {
-    if (!a.levelsEntry && !b.levelsEntry) {
-        return 0;
-    }
+    return compareLevelsEntries(a.levelsEntry, b.levelsEntry);
+}
 
-    if (!a.levelsEntry) {
-        return -1;
-    }
+// ---------------------------------------------------------------------------
+// Kanji combined sessions (P-005): the same idea as the favorites combined
+// session above, but across the kanji SETS and for ONE fixed direction
+// (recognize or write), whose items are kanji from each set's kanjiList.
+// ---------------------------------------------------------------------------
 
-    if (!b.levelsEntry) {
-        return 1;
-    }
+/**
+ * Counts, across a set of kanji lectures, the kanji the combined smart
+ * session could pick in ONE direction:
+ *
+ * - total: every kanji that is not muted in that direction
+ * - available: those that are also due (never studied, or nextDate
+ *   already passed). Unlike the two-direction combined session there is
+ *   no extra 24h same-day hold here: in a single direction the wait is
+ *   already inside nextDate (a green answer at level 1 holds the kanji
+ *   for 24h), so `isDirectionDue` covers it.
+ *
+ * @param {*} lectures array of filled kanji sets (with kanjiList and the
+ *   direction's terms levels and data maps)
+ * @param {"recognize" | "write"} direction
+ * @returns {total, available}
+ */
+export function countKanjiSmartTerms(lectures, direction) {
+    const attributes = getDirectionAttributes(direction);
 
-    if (a.levelsEntry.level < b.levelsEntry.level) {
-        return -1;
-    } else if (a.levelsEntry.level > b.levelsEntry.level) {
-        return 1;
-    }
+    let total = 0;
+    let available = 0;
 
-    if (new Date(a.levelsEntry.nextDate) < new Date(b.levelsEntry.nextDate)) {
-        return -1;
-    } else if (
-        new Date(a.levelsEntry.nextDate) > new Date(b.levelsEntry.nextDate)
-    ) {
-        return 1;
-    }
+    lectures.forEach((lecture) => {
+        const data = lecture[attributes.termsData] ?? {};
+        const levels = lecture[attributes.termsLevels] ?? {};
 
-    return 0;
+        lecture.kanjiList?.forEach((kanji) => {
+            if (data[kanji.id] === "muted") {
+                return;
+            }
+
+            total += 1;
+
+            if (isDirectionDue(levels[kanji.id])) {
+                available += 1;
+            }
+        });
+    });
+
+    return { total, available };
+}
+
+/**
+ * Builds the item list for a kanji combined-direction session: scans the
+ * kanjiList of every kanji set and returns up to MAX_SESSION_SIZE items
+ * shaped { kanjiId, lectureId }, shuffled. The direction is fixed for the
+ * whole session (it is stored as `kanji_${direction}_session` on row 0),
+ * so items carry no direction field.
+ *
+ * A kanji enters the session at most ONCE, even when the same glyph
+ * appears in several sets with different ids:
+ * - the entry must be pickable: not muted in the direction and due
+ * - candidates are ordered by urgency (never-studied first, then lowest
+ *   level, then oldest next review date) and the FIRST candidate of each
+ *   glyph wins — i.e. the most urgent entry of that kanji across sets
+ *
+ * Parity note with the favorites combined session: items are NOT removed
+ * from any active per-lecture `${direction}_session` (deferred there in
+ * P-002 for the same reason — needs a transactional write on the backend).
+ *
+ * @param {*} lectures array of filled kanji sets (with kanjiList and the
+ *   direction's terms levels and data maps)
+ * @param {"recognize" | "write"} direction
+ * @returns array of { kanjiId, lectureId } items
+ */
+export function selectKanjiCombinedItems(lectures, direction) {
+    const candidates = collectKanjiCandidates(lectures, direction);
+
+    const items = candidates
+        .toSorted(byCandidateUrgency)
+        //dedupe by glyph: keep the first (most urgent) candidate of each
+        //kanji character across all sets
+        .filter(
+            (candidate, index, sorted) =>
+                sorted.findIndex(
+                    (other) => other.glyph === candidate.glyph,
+                ) === index,
+        )
+        .slice(0, MAX_SESSION_SIZE)
+        .map(({ kanjiId, lectureId }) => {
+            return { kanjiId, lectureId };
+        });
+
+    return shuffleArray(items);
+}
+
+function collectKanjiCandidates(lectures, direction) {
+    const attributes = getDirectionAttributes(direction);
+    const candidates = [];
+
+    lectures.forEach((lecture) => {
+        const data = lecture[attributes.termsData] ?? {};
+        const levels = lecture[attributes.termsLevels] ?? {};
+
+        lecture.kanjiList?.forEach((kanji) => {
+            if (!isPickable(data, levels, kanji.id)) {
+                return;
+            }
+
+            candidates.push({
+                kanjiId: kanji.id,
+                lectureId: lecture.lectureId,
+                glyph: kanji.kanji,
+                levelsEntry: levels[kanji.id],
+            });
+        });
+    });
+
+    return candidates;
 }

@@ -1,6 +1,8 @@
 import {
     selectCombinedSessionItems,
     countSmartStudyTerms,
+    selectKanjiCombinedItems,
+    countKanjiSmartTerms,
 } from "./termSelection";
 import { levelToHours } from "./sessionUtils";
 
@@ -199,5 +201,140 @@ describe("countSmartStudyTerms", () => {
 
         expect(counts).toEqual({ total: 2, available: 1 });
         expect(items).toHaveLength(1);
+    });
+});
+
+//kanji combined sessions (P-005): single fixed direction over the
+//kanjiList of each kanji set, deduped by glyph across sets
+function kanji(id, glyph) {
+    return { id: id, kanji: glyph, meaning: `significado${id}` };
+}
+
+function makeKanjiSet(lectureId, kanjiList, overrides = {}) {
+    return {
+        lectureId: lectureId,
+        kanjiList: kanjiList,
+        recognize_kanji_levels: {},
+        recognize_kanji_data: {},
+        write_terms_levels: {},
+        write_terms_data: {},
+        ...overrides,
+    };
+}
+
+describe("countKanjiSmartTerms", () => {
+    it("counts not-muted as total and due as available, per direction", () => {
+        const lectures = [
+            makeKanjiSet("S1", [kanji(1, "食"), kanji(2, "飲"), kanji(3, "行")], {
+                recognize_kanji_data: { 2: "muted" },
+                recognize_kanji_levels: { 3: levels(3, 0) }, //studied today
+            }),
+        ];
+
+        expect(countKanjiSmartTerms(lectures, "recognize")).toEqual({
+            total: 2,
+            available: 1,
+        });
+        //write is a separate stream: nothing muted, nothing studied
+        expect(countKanjiSmartTerms(lectures, "write")).toEqual({
+            total: 3,
+            available: 3,
+        });
+    });
+});
+
+describe("selectKanjiCombinedItems", () => {
+    it("picks due kanji as {kanjiId, lectureId} items without direction", () => {
+        const lectures = [makeKanjiSet("S1", [kanji(1, "食"), kanji(2, "飲")])];
+
+        const items = selectKanjiCombinedItems(lectures, "recognize");
+
+        expect(items).toHaveLength(2);
+        expect(items).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ kanjiId: 1, lectureId: "S1" }),
+                expect.objectContaining({ kanjiId: 2, lectureId: "S1" }),
+            ]),
+        );
+    });
+
+    it("excludes muted and not-due kanji in the given direction", () => {
+        const lectures = [
+            makeKanjiSet(
+                "S1",
+                [kanji(1, "食"), kanji(2, "飲"), kanji(3, "行")],
+                {
+                    recognize_kanji_data: { 1: "muted" },
+                    recognize_kanji_levels: { 2: levels(3, 0) }, //studied today
+                },
+            ),
+        ];
+
+        const items = selectKanjiCombinedItems(lectures, "recognize");
+
+        expect(items).toEqual([
+            expect.objectContaining({ kanjiId: 3, lectureId: "S1" }),
+        ]);
+        //write direction is untouched by recognize's state
+        expect(selectKanjiCombinedItems(lectures, "write")).toHaveLength(3);
+    });
+
+    it("dedupes a glyph across sets, keeping the most urgent entry", () => {
+        //same glyph in two sets: never-studied (S2) beats level-5 (S1)
+        const lectures = [
+            makeKanjiSet("S1", [kanji(10, "食")], {
+                recognize_kanji_levels: { 10: levels(5, 0) },
+            }),
+            makeKanjiSet("S2", [kanji(20, "食")]),
+        ];
+
+        const items = selectKanjiCombinedItems(lectures, "recognize");
+
+        expect(items).toEqual([
+            expect.objectContaining({ kanjiId: 20, lectureId: "S2" }),
+        ]);
+    });
+
+    it("never-studied kanji beat studied ones when the cap forces a choice", () => {
+        //30 studied-and-due kanji + 1 never-studied: the cap (30) drops
+        //exactly one candidate, and urgency puts the never-studied first
+        const studied = [];
+        for (let i = 1; i <= 30; i++) {
+            studied.push(kanji(i, `漢${i}`));
+        }
+
+        const lectures = [
+            makeKanjiSet("S1", studied, {
+                recognize_kanji_levels: Object.fromEntries(
+                    studied.map((k) => [k.id, levels(10, 500)]),
+                ),
+            }),
+            makeKanjiSet("S2", [kanji(31, "行")]), //never studied
+        ];
+
+        const items = selectKanjiCombinedItems(lectures, "recognize");
+
+        expect(items).toHaveLength(30);
+        expect(items).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ kanjiId: 31, lectureId: "S2" }),
+            ]),
+        );
+    });
+
+    it("caps the session at 30 kanji", () => {
+        const manyKanji = [];
+        for (let i = 1; i <= 40; i++) {
+            manyKanji.push(kanji(i, `漢${i}`));
+        }
+
+        const items = selectKanjiCombinedItems(
+            [makeKanjiSet("S1", manyKanji)],
+            "write",
+        );
+
+        expect(items).toHaveLength(30);
+        const uniqueKanjiIds = new Set(items.map((item) => item.kanjiId));
+        expect(uniqueKanjiIds.size).toBe(30);
     });
 });

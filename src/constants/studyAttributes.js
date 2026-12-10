@@ -13,22 +13,27 @@
  * keyed by kanji ids, so renaming them would orphan existing write progress.
  *
  * Every place that builds an attribute name from a direction string
- * (SessionControls, ReviewView, TermListView, guards, sort comparators)
- * must go through getDirectionAttributes instead of `${direction}_...`
- * template literals.
+ * (SessionControls, ReviewView, TermListView, guards, sort comparators,
+ * termSelection) must go through getDirectionAttributes instead of
+ * `${direction}_...` template literals.
+ *
+ * Plain .js (not .ts) on purpose: termSelection.js imports this and runs
+ * under jest/babel, which cannot parse TS without an extra preset.
  */
-export interface DirectionAttributes {
-    /** `{direction}_session` — the active session `{terms, options, lastReviewed}` */
-    session: string;
-    /** mute/highlight map: id -> "muted" | "highlighted" | undefined */
-    termsData: string;
-    /** SRS levels map: id -> { level, nextDate } */
-    termsLevels: string;
-}
 
-export function getDirectionAttributes(
-    direction: "japanese" | "spanish" | "recognize" | "write",
-): DirectionAttributes {
+/**
+ * @typedef {Object} DirectionAttributes
+ * @property {string} session `{direction}_session` — the active session
+ *   `{terms, options, lastReviewed}`
+ * @property {string} termsData mute/highlight map: id -> "muted" | "highlighted"
+ * @property {string} termsLevels SRS levels map: id -> { level, nextDate }
+ */
+
+/**
+ * @param {"japanese" | "spanish" | "recognize" | "write"} direction
+ * @returns {DirectionAttributes}
+ */
+export function getDirectionAttributes(direction) {
     switch (direction) {
         case "recognize":
             return {
