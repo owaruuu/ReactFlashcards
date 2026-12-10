@@ -19,6 +19,9 @@ holds the full versioned string shown in the console.
   backend change); `KanjiCombinedSessionView` renders recognize
   (`RecognizeKanjiCard`) or write (`WriteKanjiCard` with canvas) and writes
   each answer's SRS levels to the kanji's OWN lecture row
+- smart study panel styles: removed the penguin icon from the section on
+  both the favorites and kanji screens, and let the buttons flow in a row
+  instead of a stacked column
 
 ## 0.3.3-a — 2026-12-10
 
