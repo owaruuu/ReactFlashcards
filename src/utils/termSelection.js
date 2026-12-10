@@ -11,6 +11,17 @@ export const MAX_SESSION_SIZE = 30;
 export const COMBINED_LECTURE_ID = 0;
 
 /**
+ * The userData row-0 attribute of the kanji combined session for a
+ * direction (P-005): recognize and write keep ONE session each, so a
+ * recognize session and a write session can both be active at once.
+ * @param {"recognize" | "write"} direction
+ * @returns e.g. "kanji_recognize_session"
+ */
+export function kanjiCombinedSessionAttribute(direction) {
+    return `kanji_${direction}_session`;
+}
+
+/**
  * Urgency order between two levels entries: never-studied first, then
  * lowest level, then oldest next review date.
  *

@@ -28,6 +28,7 @@ import LectureRoute from "./routes/LectureRoute";
 import LectureListView from "./components/LectureList/LectureListView";
 import HasPermissionRoute from "./routes/guards/HasPermsRoute";
 import TermListView from "./routes/views/TermListView";
+import KanjiCombinedSessionView from "./routes/views/KanjiCombinedSessionView";
 import UserPanelView from "./routes/views/UserPanelView";
 import TestRoute from "./routes/TestRoute";
 import FlashCardView from "./routes/views/FlashCardView";
@@ -91,7 +92,14 @@ const router = createBrowserRouter([
                     {
                         path: "kanji",
                         element: <LectureListView isKanjiView />,
-                        // element: <KanjiSetsListView />,
+                    },
+                    {
+                        path: "kanji/combined/:lang/study-session",
+                        element: (
+                            <LoggedInRoute
+                                element={<KanjiCombinedSessionView />}
+                            />
+                        ),
                     },
                     {
                         path: "kanji/:lectureId",

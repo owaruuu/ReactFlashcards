@@ -367,13 +367,25 @@ Part A — normalize sets:
 
 Part B — smart panel:
 
-- [ ] B1 `selectKanjiCombinedItems(lectures, direction)` in
+- [x] B1 `selectKanjiCombinedItems(lectures, direction)` in
   `termSelection.js`: single fixed direction, items `{kanjiId, lectureId}`,
   muted/not-due filtered, **cross-set dedupe by glyph** (same kanji in
   several sets → keep the most urgent entry), urgency sort, cap 30, shuffle.
-  Unit-test it (termSelection.test.js exists from P-002).
-- [ ] B1 `countKanjiSmartTerms` (or one `{total, available}` per direction)
-  for the button counters.
+  (done 10/12/2026 — with shared-logic extraction so the P-002 and P-005
+  flows can't drift: `compareLevelsEntries` backs both urgency comparators,
+  `isPickable(data, levels, id)` replaces the duplicated muted+due checks,
+  and the kanji functions read attribute names via
+  `getDirectionAttributes`. `studyAttributes` converted from `.ts` to `.js`
+  (JSDoc typedef) because jest/babel has no TS preset and termSelection is
+  jest-tested — single source of truth for attribute names, no local
+  duplicates)
+- [x] B1 `countKanjiSmartTerms(lectures, direction)` — `{total, available}`
+  per direction; no 24h hold needed in a single direction (the wait is
+  already inside nextDate). (done 10/12/2026)
+- [x] B1 unit tests: 6 new in `termSelection.test.js` — per-direction
+  counting, muted/not-due exclusion (recognize state doesn't leak into
+  write), glyph dedupe across sets, urgency under cap pressure, 30-item
+  cap. (17/17 passing)
 - [ ] B2 routes `kanji/combined/:lang/study-session` (recognize|write) with
   `LoggedInRoute`; view = small `KanjiCombinedSessionView` adapted from
   `CombinedSessionView` (DECIDED unless it fights the multi-lecture case).

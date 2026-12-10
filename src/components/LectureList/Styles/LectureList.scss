@@ -283,4 +283,24 @@
             cursor: not-allowed;
         }
     }
+
+    //kanji smart panel: one group per direction (Reconocer / Escribir),
+    //each with its own Continuar + Nuevo estudio buttons
+    .kanjiSmartStudyGroup {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: stretch;
+
+        &:not(:last-child) {
+            margin-bottom: 10px;
+        }
+    }
+
+    .smartStudyGroupLabel {
+        font-size: 0.8rem;
+        font-weight: bold;
+        color: $inner-type-color;
+        text-align: center;
+    }
 }

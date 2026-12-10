@@ -9,6 +9,8 @@ import Spinner from "react-bootstrap/Spinner";
 import DismissableBanner from "../DismissableBanner/DismissableBanner";
 import ReorderButton from "./components/ReorderButton";
 import FilterContainer from "./components/FilterContainer";
+import KanjiSmartStudySection from "./KanjiSmartStudySection";
+import { filterLectures } from "../../utils/lectureButtonsUtils.js";
 
 const LectureListView = ({ isKanjiView = false }) => {
     // console.log("🚀 ~ LectureListView ~ isKanjiView:", isKanjiView);
@@ -32,6 +34,21 @@ const LectureListView = ({ isKanjiView = false }) => {
             filters.add(lecture.lectureGroup);
         });
     }
+
+    //the kanji smart panel receives the sets matching the current JLPT
+    //filters, so its selection respects exactly what the list below shows
+    //(same pattern as FavoritesView feeding SmartStudySection)
+    const activeKanjiFilters = [];
+    for (const [key, value] of Object.entries(outCtx.kanjiFilterState ?? {})) {
+        if (value) {
+            activeKanjiFilters.push(key);
+        }
+    }
+    const filledKanjiSets = outCtx.filledLectures?.filledKanjiSets ?? [];
+    const filteredKanjiSets =
+        activeKanjiFilters.length > 0
+            ? filterLectures(activeKanjiFilters, filledKanjiSets)
+            : filledKanjiSets;
 
     return (
         <div className="lectureList">
@@ -123,6 +140,10 @@ const LectureListView = ({ isKanjiView = false }) => {
                     </>
                 )}
             </div>
+
+            {isKanjiView && loggedIn && (
+                <KanjiSmartStudySection lectures={filteredKanjiSets} />
+            )}
 
             {isKanjiView && !loggedIn ? (
                 <div className="noLecturesMessage">
