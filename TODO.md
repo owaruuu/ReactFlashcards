@@ -262,3 +262,139 @@ cross-origin, so API/lecture responses are never cached).
   (`/lectures/...` must serve `index.html`) and that `index.html`/`sw.js`/
   `manifest.json` are not served with long CDN cache headers — the update
   flow depends on them being revalidated.
+
+---
+
+## P-005 — Kanji lessons rework (normalized sets, smart sessions, writing UX)
+
+**Goal:** turn the kanji section (always "beta") into the same "one list, two
+directions" model as normal sets, add a smart-session panel to
+`/lectures/kanji`, and fix the writing UX.
+
+**Order matters:** normalize the data first (A), then the smart panel (B),
+then the writing UX (C). A recognize session of "the 30 most needed kanji"
+only makes sense once the study items *are* kanji.
+
+**Context / current state (verified 10/12/2026):**
+- Kanji sets carry **two different lists** (`LecturesRoute.insertSessionData`):
+  `termList` (words that use the kanji) drives **"Reconocer"** (front = kana
+  `extra`, back = `term - answer`); `kanjiList` (`{id, kanji, meaning}`)
+  drives **"Escribir"**. So kanji sets are NOT "same list, two directions".
+- Progress columns: `recognize_*` keyed by **word ids**, `write_*` keyed by
+  **kanji ids**. `ReviewView` picks the pool per direction (`write` →
+  `kanjiList`, everything else → `termList`).
+- Reusable pieces: `selectSmartTerms` / `byStudyUrgency` / `MAX_SESSION_SIZE`
+  in `src/utils/termSelection.js`; the combined-session precedent
+  (`SmartStudySection` panel + row-0 storage + `CombinedSessionView`, i.e.
+  P-002); SRS utils in `sessionUtils.js`.
+- Backend needs **no code change** for any part: `getLessons` projects the
+  whole `lecture` JSON from the `kanjiSets` table (content changes are pure
+  DynamoDB data edits), and `updateDataForUserByLectureId` writes any
+  `attributeName`.
+- Writing UI (`WriteKanjiCard.jsx`): `react-sketch-canvas` at a fixed
+  160×160, `strokeWidth 7`, white stroke over a `DashCross` guide, undo/clear,
+  self-graded (no stroke checking — "Mostrar Kanji" reference SVG from
+  CloudFront, then red/yellow/green). Tiny canvas + finger/mouse is the pain.
+
+**Design — Part A: normalize kanji sets ("same list, two directions"):**
+- A set contains **only** `kanjiList: [{id, kanji, meaning}]`; `recognize`
+  and `write` both study that list.
+- **Preserve existing `kanjiList` ids** so old `write_*` progress survives;
+  word-keyed `recognize_*` progress dies (accepted).
+
+**Design — Part B: kanji smart session panel on `/lectures/kanji`:**
+- Panel like `SmartStudySection` with two button groups — Reconocer (see
+  kanji → recall meaning) and Escribir (see meaning → write kanji), each with
+  Continuar + Nuevo.
+- Creating picks the 30 most-needed kanji across the sets matching the
+  current filters (JLPT chips), reusing the selection logic.
+- Sessions stored on userData row 0 as `kanji_recognize_session` /
+  `kanji_write_session` (shape `{items, options, createdAt}`); **levels stay
+  on each lecture's own row** — only the session lives on row 0.
+
+**Design — Part C: writing interface UX** (self-grading stays, no stroke
+checking; options ranked, pick incrementally):
+- C1 big responsive canvas (recommended first, `min(90vw, ~420px)`),
+  C2 rice-grid guides, C3 eraser toggle, C4 side-by-side reference on reveal,
+  C5 (optional) trace/peek mode graded as "Aun no", C6 (optional) fullscreen
+  mobile mode.
+
+**Plan:**
+
+Part A — normalize sets:
+
+- [ ] A1 data decisions: drop `termList` entirely or keep non-studyable
+  per-kanji example words; keep old list as `legacyTermList` or hard-delete;
+  migration mechanics (manual DynamoDB edit vs script — check item count;
+  sets are the 2 premium ones).
+- [ ] A2 `LecturesRoute.jsx`: `insertSessionData` builds ONE `kanjiListObject`
+  id map; `recognize_*` and `write_*` both key off `kanjiList`.
+- [ ] A2 `LecturesRoute.jsx`: `calculateAmountReady` — both amounts computed
+  from `kanjiList` (same count, different availability per direction).
+- [ ] A2 `LecturesRoute.jsx`: `getProgress` buckets both directions from the
+  same list.
+- [ ] A2 `KanjiSessionTabs.jsx`: both tabs receive `lecture.kanjiList`.
+- [ ] A2 `ReviewView.jsx`: `termsDict` for `recognize` reads `kanjiList` too.
+- [ ] A2 new `RecognizeKanjiCard`: front = kanji (SVG via
+  `useGetKanjiSvgDataQuery` or text glyph), back = meaning(s).
+- [ ] A2 `LectureButton.jsx`: display becomes `N Kanji` (drop words count),
+  keep the two direction progress columns.
+- [ ] A2 `TermListView.jsx`: "Lista Palabras" heading is wrong for kanji —
+  make it conditional.
+- [ ] A2 dead-code sweep (confirm zero imports, delete, `npm run build`):
+  `KanjiSetsListView.jsx`, `KanjisListView.jsx`, `KanjiRecognizeCard.jsx`,
+  `KanjiItem.jsx`, `KanjiSetRoute.jsx`; `RecognizeItem.jsx` /
+  `RecognizeTermCard.jsx` become kanji-unused.
+- [ ] A2 smoke test: both tabs render from the same list; recognize session
+  shows kanji → meaning; old write progress still resolves on a studied kanji.
+
+Part B — smart panel:
+
+- [ ] B1 `selectKanjiCombinedItems(lectures, direction)` in
+  `termSelection.js`: single fixed direction, items `{kanjiId, lectureId}`,
+  muted/not-due filtered, **cross-set dedupe by glyph** (same kanji in
+  several sets → keep the most urgent entry), urgency sort, cap 30, shuffle.
+  Unit-test it (termSelection.test.js exists from P-002).
+- [ ] B1 `countKanjiSmartTerms` (or one `{total, available}` per direction)
+  for the button counters.
+- [ ] B2 routes `kanji/combined/:lang/study-session` (recognize|write) with
+  `LoggedInRoute`; view = small `KanjiCombinedSessionView` adapted from
+  `CombinedSessionView` (DECIDED unless it fights the multi-lecture case).
+- [ ] B2 handle emptied/expired active session gracefully; Continuar disabled
+  when no items.
+- [ ] B3 `KanjiSmartStudySection` in `LectureListView isKanjiView`, respecting
+  the current filters; two button groups with availability counters.
+- [ ] B3 row-0 cache seeding after creation (copy the
+  `queryClient.setQueryData` pattern from `SmartStudySection` — staleTime
+  matters here).
+- [ ] B3 verify a combined session writes points back to the RIGHT lecture row
+  (levels are per-lecture, session on row 0).
+
+Part C — writing UX:
+
+- [ ] C1 responsive canvas sizing + `strokeWidth` scaled with it.
+- [ ] C2 rice-grid guide (cross + lighter diagonals) replacing `DashCross`.
+- [ ] C3 eraser toggle (react-sketch-canvas `eraser` prop); clean up the dead
+  `strokeColor` state while in there.
+- [ ] C4 side-by-side (or adjacent) reference on "Mostrar Kanji" so grading is
+  a glance, not eye travel.
+- [ ] C5/C6 trace mode / fullscreen mode — decide later, not blockers.
+- [ ] Lazy-loading `WriteKanjiCard` is **already planned in P-004** (code-split
+  item) — don't duplicate, coordinate.
+
+**Work order:** A1 → A2 (+ dead-code sweep) → B1 → B2/B3 (recognize first,
+write second) → C1+C2 → C3/C4 → C5/C6. One concern per commit, manual flow
+test after each: login → `/lectures/kanji` → panel/set → session → answer →
+levels move. `npm run build` as the safety net.
+
+**Open questions / risks:**
+- A1: drop `termList` entirely, or keep example words per kanji (non-studyable)?
+- A1: `legacyTermList` in the table, or hard-delete?
+- B2: `KanjiCombinedSessionView` (recommended) vs bending `ReviewView` to
+  multi-lecture data (more invasive).
+- C5: trace/peek acceptable with the self-graded SRS, or skip?
+- `LecturesRoute.jsx` derivations are also pending in the refactor plan
+  (`refactor-notes/01-PROBLEMS.md` 2.10.a, memoization) — if that lands
+  first, rebase Part A onto it.
+- Old word-based recognize progress is lost by design — the kanji section has
+  always been beta; no data migration for it.
