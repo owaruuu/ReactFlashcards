@@ -1,4 +1,5 @@
 import CardAnswerSection from "./CardAnswerSection.jsx";
+import KeyHint from "../Misc/KeyHint";
 
 const TermCard = (props) => {
     const level = props.level;
@@ -23,6 +24,10 @@ const TermCard = (props) => {
                 {!props.showAnswer && (
                     <div className="clickReveal" onClick={props.answerFunction}>
                         <span>Haz click para ver la respuesta</span>
+                        {/* P-006: keyboard hint, only when the parent screen
+                            binds the reveal keys (ReviewView); Learn screen
+                            passes nothing and shows no badge. */}
+                        <KeyHint hint={props.revealHint} />
                     </div>
                 )}
             </div>

@@ -1,5 +1,6 @@
 import React from "react";
 import TermOptionButtonIcon from "./TermOptionButtonIcon";
+import KeyHint from "../Misc/KeyHint";
 import { toggleTermOptionState } from "../../utils/utils";
 
 const TermOptionButton = (props) => {
@@ -19,12 +20,14 @@ const TermOptionButton = (props) => {
                 onClick={() => onClick("highlighted")}
             >
                 <TermOptionButtonIcon star id={props.id} state={props.state} />
+                <KeyHint hint={props.hint} />
             </button>
         );
     }
     return (
         <button disabled={props.disabled} onClick={() => onClick("muted")}>
             <TermOptionButtonIcon id={props.id} state={props.state} />
+            <KeyHint hint={props.hint} />
         </button>
     );
 };

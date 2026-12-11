@@ -524,18 +524,18 @@ Part 2 — wire the actions in `ReviewView.jsx` (`enabled = !showModal`):
 
 Part 3 — floating key-hint badges:
 
-- [ ] New tiny presentational `KeyHint.jsx` (in `ReviewView/`): small badge
+- [x] New tiny presentational `KeyHint.jsx` (in `ReviewView/`): small badge
   (e.g. `1`, `␣`, `f`) absolutely positioned in a corner of its parent;
   parent needs `position: relative`.
-- [ ] CSS in the stylesheet that defines `.answerButton` (grep for it): small
+- [x] CSS in the stylesheet that defines `.answerButton` (grep for it): small
   rounded badge, muted border, ~0.7rem font; pick ONE corner and stay
   consistent.
-- [ ] Render hints only where the key actually works, passed via props, not
+- [x] Render hints only where the key actually works, passed via props, not
   hardcoded: reveal area `0 / ␣` (optional prop on `TermCard`, default
   `undefined` renders nothing — Learn screen shows no badge); `AnswerButton`
   `1`/`2`/`3` matching render order; star button `f`, mute button `m`;
   `NextButton` `1 / 2 / 3`.
-- [ ] Hide badges on touch devices (`@media (hover: none)`) — noise on mobile.
+- [x] Hide badges on touch devices (`@media (hover: none)`) — noise on mobile.
 
 Part 4 — verification & bookkeeping:
 

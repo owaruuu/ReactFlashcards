@@ -1,4 +1,8 @@
 import { useEffect } from "react";
+// P-006: the grade-button arrays are the single source of truth (Part 2) —
+// the shared session-keys hook reads the levels from here so keys and
+// rendered buttons can never disagree.
+import { getButtonSet } from "../components/ReviewView/AnswerButtons.jsx";
 
 // P-006 Part 1: global keydown bindings for a view (review session studies
 // without the mouse). The hook owns the listener + the guards; callers only
@@ -54,4 +58,69 @@ export function useKeyboardBindings({ enabled = true, bindings = {} }) {
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [enabled, bindings]);
+}
+
+// P-006: hint labels for the key badges, shared so the badge text can't
+// drift from the bindings above. Grade-button badges (1/2/3) come from the
+// render index inside AnswerButtons.jsx.
+export const REVIEW_KEY_HINTS = {
+    reveal: "Space / 0",
+    next: "1 / 2 / 3",
+    star: "f",
+    mute: "m",
+};
+
+// P-006: shared wiring for the review-session keyboard controls — every
+// review-like screen (ReviewView, CombinedSessionView,
+// KanjiCombinedSessionView) binds the SAME keys with the SAME decision
+// logic. Views supply only state flags and their own handlers:
+//
+// - onReveal: toggle the answer (bound to " " and numpad "0").
+// - onAnswer(levelOrNull): the view's answer handler — receives a grade
+//   button's level, or null for "continue / skip". The already-seen case
+//   (isTermAvailable false) sends null, mirroring the NextButton.
+// - canAnswer: gate for grading (validId; the fixButton case stays
+//   mouse-only). 1/2/3 answer with or without the answer revealed
+//   (behavior decision made while testing, same as the buttons).
+// - currentLevel: picks which grade-button set (lower/higher) the keys
+//   map to, via the same getButtonSet the buttons render from.
+// - onToggleOption("highlighted" | "muted") + canToggle: the f/m keys,
+//   gated like the mouse buttons (invalid term, pending mutations).
+export function useReviewSessionKeys({
+    enabled = true,
+    onReveal,
+    onAnswer,
+    canAnswer,
+    isTermAvailable,
+    currentLevel,
+    onToggleOption,
+    canToggle,
+}) {
+    function handleAnswerKey(buttonIndex) {
+        if (!isTermAvailable) {
+            onAnswer(null);
+            return;
+        }
+
+        if (!canAnswer) return;
+
+        onAnswer(getButtonSet(currentLevel)[buttonIndex].level);
+    }
+
+    return useKeyboardBindings({
+        enabled,
+        bindings: {
+            " ": onReveal,
+            "0": onReveal,
+            "1": () => handleAnswerKey(0),
+            "2": () => handleAnswerKey(1),
+            "3": () => handleAnswerKey(2),
+            f: () => {
+                if (canToggle) onToggleOption("highlighted");
+            },
+            m: () => {
+                if (canToggle) onToggleOption("muted");
+            },
+        },
+    });
 }

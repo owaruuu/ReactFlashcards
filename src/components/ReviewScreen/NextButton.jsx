@@ -2,6 +2,7 @@ import React from "react";
 import { BiSolidRightArrow } from "react-icons/bi";
 import { PiArrowBendUpLeftFill } from "react-icons/pi";
 import { Spinner } from "react-bootstrap";
+import KeyHint from "../Misc/KeyHint";
 
 const NextButton = (props) => {
     // console.log("🚀 ~ NextButton ~ props:", props);
@@ -19,6 +20,7 @@ const NextButton = (props) => {
                 onClick={() => props.onClick(null)}
             >
                 Siguiente<BiSolidRightArrow></BiSolidRightArrow>
+                <KeyHint hint={props.hint} />
             </button>
         );
     }
@@ -26,6 +28,7 @@ const NextButton = (props) => {
     return (
         <button className="next close" onClick={() => props.onClick(null)}>
             Terminar sesión <PiArrowBendUpLeftFill />
+            <KeyHint hint={props.hint} />
         </button>
     );
 };

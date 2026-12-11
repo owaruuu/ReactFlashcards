@@ -14,10 +14,14 @@ import {
     postLectureData,
     postSessionPointsData,
 } from "../../aws/userDataApi";
-import { getLectureQueryString } from "../../utils/utils";
+import { getLectureQueryString, toggleTermOptionState } from "../../utils/utils";
 import { getNextLevelInfo } from "../../utils/sessionUtils";
 import { COMBINED_LECTURE_ID } from "../../utils/termSelection";
 import { isAvailable, getShortTime } from "../../utils/dateUtils";
+import {
+    useReviewSessionKeys,
+    REVIEW_KEY_HINTS,
+} from "../../hooks/keyboardHook";
 import "../../components/Styles/Main.scss";
 import "../../components/ReviewScreen/Styles/ReviewScreen.scss";
 import { useLectureQuery } from "../../hooks/userDataQueryHook.js";
@@ -204,6 +208,26 @@ const CombinedSessionView = () => {
         }
     }
 
+    //P-006: shared review-session keyboard controls — same hook, same key
+    //map and decision logic as ReviewView (see keyboardHook.js). Keys stay
+    //disabled on the "no active session" screen (no currentItem).
+    useReviewSessionKeys({
+        enabled: Boolean(currentItem),
+        onReveal: () => setShowAnswer((prev) => !prev),
+        onAnswer: handleNextTerm,
+        canAnswer: validId,
+        isTermAvailable,
+        currentLevel: levels[currentTermId]?.level ?? 1,
+        canToggle: validId && !pending,
+        onToggleOption: (option) => {
+            onIconClick(
+                direction,
+                currentTermId,
+                toggleTermOptionState(termsData[currentTermId], option),
+            );
+        },
+    });
+
     //RENDER
 
     if (lectureQuery.isLoading || (!session && lectureQuery.isFetching)) {
@@ -236,6 +260,7 @@ const CombinedSessionView = () => {
                 next={items.length > 1}
                 onClick={() => handleNextTerm(null)}
                 loading={pending}
+                hint={REVIEW_KEY_HINTS.next}
             />
         </div>
     );
@@ -282,6 +307,7 @@ const CombinedSessionView = () => {
                         flipped={direction === "spanish"}
                         state={termsData[currentTermId]}
                         levelsInfo={levels}
+                        revealHint={REVIEW_KEY_HINTS.reveal}
                     />
                 )}
             </div>
@@ -298,6 +324,8 @@ const CombinedSessionView = () => {
                     termId={currentTermId}
                     validId={validId}
                     loading={pending}
+                    starHint={REVIEW_KEY_HINTS.star}
+                    muteHint={REVIEW_KEY_HINTS.mute}
                 />
                 <div className="feedback">
                     <p>{feedbackMessage}</p>

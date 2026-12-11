@@ -15,7 +15,7 @@ import {
     postLectureData,
     postSessionPointsData,
 } from "../../aws/userDataApi";
-import { getLectureQueryString } from "../../utils/utils";
+import { getLectureQueryString, toggleTermOptionState } from "../../utils/utils";
 import { getNextLevelInfo } from "../../utils/sessionUtils";
 import {
     COMBINED_LECTURE_ID,
@@ -23,6 +23,10 @@ import {
 } from "../../utils/termSelection";
 import { getDirectionAttributes } from "../../constants/studyAttributes";
 import { isAvailable, getShortTime } from "../../utils/dateUtils";
+import {
+    useReviewSessionKeys,
+    REVIEW_KEY_HINTS,
+} from "../../hooks/keyboardHook";
 import "../../components/Styles/Main.scss";
 import "../../components/ReviewScreen/Styles/ReviewScreen.scss";
 import { useLectureQuery } from "../../hooks/userDataQueryHook.js";
@@ -237,6 +241,28 @@ const KanjiCombinedSessionView = () => {
         }
     }
 
+    //P-006: shared review-session keyboard controls — same hook, same key
+    //map and decision logic as ReviewView (see keyboardHook.js). The write
+    //direction reveals through WriteKanjiCard's "Mostrar Kanji" button: the
+    //keys work the same there, its badge is pending the canvas check
+    //(P-006 Part 4). Keys stay disabled with no currentItem.
+    useReviewSessionKeys({
+        enabled: Boolean(currentItem),
+        onReveal: () => setShowAnswer((prev) => !prev),
+        onAnswer: handleNextTerm,
+        canAnswer: validId,
+        isTermAvailable,
+        currentLevel: levels[currentTermId]?.level ?? 1,
+        canToggle: validId && !pending,
+        onToggleOption: (option) => {
+            onIconClick(
+                direction,
+                currentTermId,
+                toggleTermOptionState(termsData[currentTermId], option),
+            );
+        },
+    });
+
     //RENDER
 
     if (lectureQuery.isLoading || (!session && lectureQuery.isFetching)) {
@@ -269,6 +295,7 @@ const KanjiCombinedSessionView = () => {
                 next={items.length > 1}
                 onClick={() => handleNextTerm(null)}
                 loading={pending}
+                hint={REVIEW_KEY_HINTS.next}
             />
         </div>
     );
@@ -289,6 +316,7 @@ const KanjiCombinedSessionView = () => {
             answerFunction={() => setShowAnswer((prev) => !prev)}
             state={termsData[currentTermId]}
             levelsInfo={levels}
+            revealHint={REVIEW_KEY_HINTS.reveal}
         />
     );
 
@@ -345,6 +373,8 @@ const KanjiCombinedSessionView = () => {
                     termId={currentTermId}
                     validId={validId}
                     loading={pending}
+                    starHint={REVIEW_KEY_HINTS.star}
+                    muteHint={REVIEW_KEY_HINTS.mute}
                 />
                 <div className="feedback">
                     <p>{feedbackMessage}</p>

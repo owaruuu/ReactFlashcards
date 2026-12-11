@@ -1569,6 +1569,8 @@
 
             .clickReveal {
                 cursor: pointer;
+                // P-006: host of the KeyHint keyboard badge (absolute)
+                position: relative;
             }
 
             @media (min-width: 768px) {

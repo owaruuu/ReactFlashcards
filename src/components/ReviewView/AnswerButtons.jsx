@@ -40,7 +40,7 @@ const AnswerButtons = (props) => {
 
     return validId ? (
         <div className="containerAnswerButtons">
-            {getButtonSet(currentTermData.level).map((button) => (
+            {getButtonSet(currentTermData.level).map((button, index) => (
                 <AnswerButton
                     key={button.type}
                     loading={loading}
@@ -49,6 +49,7 @@ const AnswerButtons = (props) => {
                     level={button.level}
                     type={button.type}
                     helper={button.helper}
+                    hint={String(index + 1)}
                 />
             ))}
         </div>

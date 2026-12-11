@@ -31,6 +31,7 @@ const TermOptionsContainer = (props) => {
                 onIconClick={props.onIconClick}
                 language={props.language}
                 star
+                hint={props.starHint}
                 disabled={disabled}
             />
             <TermOptionButton
@@ -38,6 +39,7 @@ const TermOptionsContainer = (props) => {
                 termId={props.termId}
                 onIconClick={props.onIconClick}
                 language={props.language}
+                hint={props.muteHint}
                 disabled={disabled}
             />
         </div>

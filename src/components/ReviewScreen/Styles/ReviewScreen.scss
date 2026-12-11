@@ -88,6 +88,7 @@
             }
 
             button {
+                position: relative;
                 @media (min-width: 768px) {
                     width: 62px;
                 }
@@ -228,6 +229,7 @@
 
         .next {
             grid-area: nextButton;
+            position: relative;
             min-width: 200px;
             min-height: 50px;
             padding: 10px 40px;
@@ -320,4 +322,28 @@
 
     //border: 5px solid #ffbc00;
     //filter: drop-shadow(1px 3px rgb(0 0 0 / 0.4));
+}
+
+// P-006 Part 3: floating keyboard-hint badge (KeyHint component). Global
+// class so every host works; hosts render it only when they receive a hint
+// prop. Touch devices don't have the keys, so hide the badges there.
+.keyHint {
+    position: absolute;
+    bottom: 3px;
+    right: 7px;
+    z-index: 2;
+    padding: 1px 8px;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    // border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.35);
+    color: rgba(255, 255, 255, 0.9);
+    pointer-events: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+    .keyHint {
+        display: none;
+    }
 }

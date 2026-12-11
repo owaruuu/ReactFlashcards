@@ -22,11 +22,12 @@ import NormalTermCard from "../../components/LearnScreen/NormalTermCard";
 import RecognizeKanjiCard from "../../components/LearnScreen/Flashcards/RecognizeKanjiCard";
 import WriteKanjiCard from "../../components/LearnScreen/Flashcards/WriteKanjiCard";
 import DisappearingElement from "../../components/Misc/DisappearingElement";
-import AnswerButtons, {
-    getButtonSet,
-} from "../../components/ReviewView/AnswerButtons.jsx";
+import AnswerButtons from "../../components/ReviewView/AnswerButtons.jsx";
 import ErrorFlashCard from "../../components/LearnScreen/Flashcards/ErrorFlashCard.jsx";
-import { useKeyboardBindings } from "../../hooks/keyboardHook";
+import {
+    useReviewSessionKeys,
+    REVIEW_KEY_HINTS,
+} from "../../hooks/keyboardHook";
 import {
     isAvailable,
     getShortTime,
@@ -259,6 +260,7 @@ const ReviewView = (props) => {
                 next={termsIds.length > 1 ? true : false}
                 onClick={handleNextTerm}
                 loading={mutationsPending}
+                hint={REVIEW_KEY_HINTS.next}
             />
         </div>
     );
@@ -270,55 +272,29 @@ const ReviewView = (props) => {
     // const timeElapsedSinceLastAnswer = getHoursSinceAnswer();
     const isTermAvailable = getTermAvailability();
 
-    // P-006 Part 2: keyboard controls for the review session — reveal
-    // (Space / numpad 0), grade (1/2/3, leftmost = "1"), continue (1/2/3
-    // when the term was already seen), favorite (f), mute (m). The handlers
-    // close over this render's values and the bindings object is rebuilt
-    // every render, so the hook always sees fresh state.
-    useKeyboardBindings({
+    // P-006: shared review-session keyboard controls (key map + decision
+    // logic live in keyboardHook.js). 1/2/3 answer with or without the
+    // answer revealed — behavior decision made while testing.
+    useReviewSessionKeys({
         enabled: !showModal,
-        bindings: {
-            " ": handleClick,
-            "0": handleClick,
-            "1": () => handleAnswerKey(0),
-            "2": () => handleAnswerKey(1),
-            "3": () => handleAnswerKey(2),
-            f: () => handleOptionKey("highlighted"),
-            m: () => handleOptionKey("muted"),
+        onReveal: handleClick,
+        onAnswer: handleNextTerm,
+        canAnswer: validId,
+        isTermAvailable,
+        currentLevel: termsQueryData?.[currentTermId]?.level ?? 1,
+        canToggle: validId && !mutationsPending,
+        onToggleOption: (option) => {
+            const currentState =
+                lectureQuery.data?.data?.[attributes.termsData]?.[
+                    currentTermId
+                ];
+            onIconClick(
+                lang,
+                currentTermId,
+                toggleTermOptionState(currentState, option),
+            );
         },
     });
-
-    // P-006: 1/2/3 mirror what is on screen. Term already seen -> the same
-    // keys act as the NextButton (`null` keeps the current levels). Grade
-    // keys only work with the answer revealed, on a valid term — matching
-    // when the buttons are actually rendered. The fixButton case
-    // (validId === false) stays mouse-only on purpose.
-    function handleAnswerKey(buttonIndex) {
-        if (!isTermAvailable) {
-            handleNextTerm(null);
-            return;
-        }
-
-        if (!showAnswer || !validId) return;
-
-        const currentTermLevel = termsQueryData?.[currentTermId]?.level ?? 1;
-        handleNextTerm(getButtonSet(currentTermLevel)[buttonIndex].level);
-    }
-
-    // P-006: f/m replicate the TermOptionButton toggle (same value resets
-    // to "") and respect the same guards as the mouse buttons (invalid
-    // term, pending mutations).
-    function handleOptionKey(option) {
-        if (!validId || mutationsPending) return;
-
-        const currentState =
-            lectureQuery.data?.data?.[attributes.termsData]?.[currentTermId];
-        onIconClick(
-            lang,
-            currentTermId,
-            toggleTermOptionState(currentState, option),
-        );
-    }
 
     function getTermAvailability() {
         // const termsQueryData = lectureQuery.data.data[`${lang}_terms_levels`];
@@ -382,6 +358,7 @@ const ReviewView = (props) => {
                 lectureQuery.data?.data?.[attributes.termsData]?.[currentTermId]
             }
             levelsInfo={termsQueryData}
+            revealHint={REVIEW_KEY_HINTS.reveal}
         />
     );
 
@@ -395,6 +372,7 @@ const ReviewView = (props) => {
                 lectureQuery.data?.data?.[attributes.termsData]?.[currentTermId]
             }
             levelsInfo={termsQueryData}
+            revealHint={REVIEW_KEY_HINTS.reveal}
         />
     );
 
@@ -564,6 +542,8 @@ const ReviewView = (props) => {
                     termId={currentTermId}
                     validId={validId}
                     loading={mutationsPending}
+                    starHint={REVIEW_KEY_HINTS.star}
+                    muteHint={REVIEW_KEY_HINTS.mute}
                 />
                 <div className="feedback">
                     <p>{feedbackMessage}</p>
