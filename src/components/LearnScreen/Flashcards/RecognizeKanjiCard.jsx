@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import TermCard from "../TermCard";
+import { getHardTermHint } from "../../../utils/sessionUtils";
 import { min } from "lodash";
 
 /**
@@ -37,12 +38,17 @@ const RecognizeKanjiCard = (props) => {
     );
     const answerContent = <span>{answer}</span>;
 
+    // P-007 Part B: instant hint on the question side for hard terms
+    // (the answer is the kanji's meaning)
+    const answerHint = getHardTermHint(levelsInfo?.[termId], answer);
+
     return (
         <TermCard
             {...props}
             term={termContent}
             answer={answerContent}
             level={levelsInfo?.[termId]}
+            answerHint={answerHint}
         />
     );
 };

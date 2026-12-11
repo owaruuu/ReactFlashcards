@@ -4,6 +4,9 @@ import {
     hasFailingStreak,
     getNextLevelInfo,
     levelToHours,
+    getAnswerHint,
+    HINT_MASK_CHAR,
+    getHardTermHint,
 } from "./sessionUtils";
 
 const HOUR_MS = 3600000;
@@ -123,5 +126,55 @@ describe("hasFailingStreak", () => {
     it("accepts a custom streak length", () => {
         expect(hasFailingStreak([-1, -1], 2)).toBe(true);
         expect(hasFailingStreak([-1, -1], 3)).toBe(false);
+    });
+});
+
+describe("getAnswerHint", () => {
+    it("masks everything after the first word of a multi-word answer, keeping spaces", () => {
+        expect(getAnswerHint("casa grande")).toBe(
+            `casa ${HINT_MASK_CHAR.repeat(6)}`,
+        );
+    });
+
+    it("reveals ceil(25%) of a single-word answer, minimum 1", () => {
+        //12 chars -> ceil(3) = 3 revealed
+        expect(getAnswerHint("responsables")).toBe(
+            "res" + HINT_MASK_CHAR.repeat(9),
+        );
+        //3 chars -> ceil(0.75) = 1
+        expect(getAnswerHint("dos")).toBe("d" + HINT_MASK_CHAR.repeat(2));
+        //1 char -> stays fully visible
+        expect(getAnswerHint("x")).toBe("x");
+    });
+
+    it("masks with the white square constant", () => {
+        //4 chars -> ceil(1) = 1 revealed
+        expect(getAnswerHint("casa")).toBe("c" + HINT_MASK_CHAR.repeat(3));
+        expect(HINT_MASK_CHAR).toBe("□");
+    });
+
+    it("returns empty for empty or non-string input", () => {
+        expect(getAnswerHint("")).toBe("");
+        expect(getAnswerHint(undefined)).toBe("");
+    });
+
+    it("never hides a leading space (word structure survives)", () => {
+        //firstSpace === 0 (leading space) -> falls back to the single-word rule
+        expect(getAnswerHint(" hola")).toBe(
+            " h" + HINT_MASK_CHAR.repeat(3),
+        );
+    });
+});
+
+describe("getHardTermHint", () => {
+    it("returns the masked hint only when the failing streak is met", () => {
+        expect(getHardTermHint({ history: [1, 1, 1] }, "casa")).toBeUndefined();
+        expect(getHardTermHint({ history: [-1, -1, -1] }, "casa")).toBe(
+            "c" + HINT_MASK_CHAR.repeat(3),
+        );
+    });
+
+    it("returns undefined without a level entry (never graded)", () => {
+        expect(getHardTermHint(undefined, "casa")).toBeUndefined();
     });
 });

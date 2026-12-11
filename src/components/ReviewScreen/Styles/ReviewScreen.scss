@@ -329,8 +329,8 @@
 // prop. Touch devices don't have the keys, so hide the badges there.
 .keyHint {
     position: absolute;
-    bottom: 3px;
-    right: 7px;
+    bottom: 5%;
+    right: 5%;
     z-index: 2;
     padding: 1px 8px;
     font-size: 0.7rem;

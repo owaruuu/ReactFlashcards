@@ -1,5 +1,6 @@
 import React from "react";
 import TermCard from "./TermCard";
+import { getHardTermHint } from "../../utils/sessionUtils";
 
 const NormalTermCard = (props) => {
     const { termId, termsDict, flipped, levelsInfo } = props;
@@ -25,6 +26,15 @@ const NormalTermCard = (props) => {
     const termContent = <span>{flipped ? answer : term}</span>;
     const answerContent = <span>{flipped ? term : answer}</span>;
 
+    // P-007 Part B: hard terms (3 bad answers in a row) show an instant
+    // hint on the question side — the answer the card is about to hide,
+    // masked by getHardTermHint. The flip decides WHICH string the answer
+    // section will show, so the hint targets the same string.
+    const answerHint = getHardTermHint(
+        levelsInfo?.[termId],
+        flipped ? term : answer,
+    );
+
     return (
         <TermCard
             {...props}
@@ -34,6 +44,7 @@ const NormalTermCard = (props) => {
             japSentence={japSentence}
             level={levelsInfo?.[termId]}
             old
+            answerHint={answerHint}
         />
     );
 };

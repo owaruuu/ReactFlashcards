@@ -1542,6 +1542,7 @@
 
         div {
             display: grid;
+            justify-items: center;
         }
 
         .term,
@@ -1576,7 +1577,7 @@
             @media (min-width: 768px) {
                 font-size: clamp(1rem, 1rem + 2vw, 2rem);
                 width: 80%;
-                max-width: 500px;
+                // max-width: 500px;
             }
         }
 
@@ -1618,6 +1619,17 @@
             &.empty {
                 opacity: 0.35;
             }
+        }
+
+        // P-007 Part B: instant hint for hard terms — readable part plus
+        // masked squares, shown on the question side above the prompt
+        .answerHint {
+            position: absolute;
+            bottom: 8px;
+            margin: 0 0 8px;
+            font-size: 0.85em;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.75);
         }
 
         .kanjiSection {

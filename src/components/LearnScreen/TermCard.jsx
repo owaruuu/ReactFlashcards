@@ -24,13 +24,23 @@ const TermCard = (props) => {
                 )}
 
                 {!props.showAnswer && (
-                    <div className="clickReveal" onClick={props.answerFunction}>
-                        <span>Haz click para ver la respuesta</span>
-                        {/* P-006: keyboard hint, only when the parent screen
-                            binds the reveal keys (ReviewView); Learn screen
-                            passes nothing and shows no badge. */}
+                    <>
+                        
+                        <div
+                            className="clickReveal"
+                            onClick={props.answerFunction}
+                        >
+                            <span>Haz click para ver la respuesta</span>
+                            
+                        </div>
+                        {/* P-007 Part B: instant hint for hard terms —
+                            whole answer rendered, non-revealed part
+                            masked; the click prompt stays visible */}
+                        {props.answerHint && (
+                            <p className="answerHint">{props.answerHint}</p>
+                        )}
                         <KeyHint hint={props.revealHint} />
-                    </div>
+                    </>
                 )}
             </div>
         </div>

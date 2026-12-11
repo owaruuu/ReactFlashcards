@@ -506,17 +506,14 @@ wrong answers in a row; the full reveal keeps its current behavior.
   single-word answer → reveal the first `ceil(25%)` characters, minimum
   1. One shared `getAnswerHint(answerText)` util so every card computes
   identically.
-- Display (proposed): render the full answer with the unrevealed remainder
-  blurred (CSS `filter: blur`) — keeps position context and teases the
-  rest, better than truncating to "primer…". (open question below)
-- Reveal flow (proposed two-stage): the reveal action (Space / click)
-  cycles `hidden → hint → full → hidden` for hint-eligible terms, and
-  `hidden → full → hidden` for everything else — so the existing reveal
-  keeps "show the whole answer" for normal terms, and hard terms get the
-  hint as an intermediate scaffold: see a fragment, try to recall the
-  rest, then full reveal. State machine shared by the three views via a
-  new `useAnswerReveal(isEligible)` hook; `useReviewSessionKeys`' reveal
-  binding calls `cycleReveal`. (open question below)
+- Display (DECIDED): the whole answer is rendered on the question side —
+  the hinted part readable, the rest masked with white squares ("□"),
+  spaces kept visible so the word structure stays a hint by itself.
+- Reveal flow (DECIDED, supersedes the two-stage proposal): NO new
+  reveal state — the answer stays hidden/full as today, and reveal keeps
+  revealing the whole answer. Hint-eligible terms show the hint
+  INSTANTLY on the question side, next to the "Haz click para ver la
+  respuesta" prompt (which must remain visible).
 - Eligibility: `hasFailingStreak(history, 3)` — the last 3 recorded
   answers are all `<= 0`. Derived from history at render time; nothing
   extra is written at answer time.
@@ -528,32 +525,48 @@ wrong answers in a row; the full reveal keeps its current behavior.
 
 Part A — history tracking + bar:
 
-- [ ] A1 `sessionUtils.js`: extend
+- [x] A1 `sessionUtils.js`: extend
   `getNextLevelInfo(currentLevel, button, previousEntry)` to also return
   `history` — new `recordAnswer` behavior: append the raw button value to
   the previous entry's history, cap at 5, tolerate absent history (old
-  entries). This is the ONLY place answer history is computed.
-- [ ] A2 Refactor `ReviewView.getNewPoints` to delegate to
+  entries). This is the ONLY place answer history is computed. (helpers:
+  `appendAnswerHistory` / `isCorrectAnswer` / `hasFailingStreak`)
+- [x] A2 Refactor `ReviewView.getNewPoints` to delegate to
   `getNextLevelInfo` (delete the mirrored math and the dead `diffHours`).
   Before merging, diff the outputs of both implementations on
   -1/-2/0/1 × several levels — they must be identical (12h for wrong,
   `levelToHours(level-1)` for 0, `levelToHours(level)` for 1,
-  `normalizeDate`, `getNewLevel` clamps).
-- [ ] A3 Verify consumers tolerate the extra key: everything reading
+  `normalizeDate`, `getNewLevel` clamps). (the two implementations were
+  line-for-line identical, so delegation is parity by construction;
+  imports cleaned)
+- [x] A3 Verify consumers tolerate the extra key: everything reading
   `{direction}_terms_levels` only uses `.level`/`.nextDate` (cards,
   `NextButton`/`getShortTime`, availability checks, SessionControls
-  counters) — grep-verify, nothing selects on shape.
-- [ ] A4 New `AnswerHistoryBar` component (in `LearnScreen/`, next to
+  counters) — grep-verify, nothing selects on shape. (verified:
+  `isPickable`/`getStudiedAt`/availability counters/`getComingTerms`)
+- [x] A4 New `AnswerHistoryBar` component (in `LearnScreen/`, next to
   `TermCard`): 5 squares from the entry's history, green/red per the
   `> 0` rule, hollow for missing, renders nothing without history. Render
   inside `TermCard`'s `.term` (before the `.points` badge) and inside
   `WriteKanjiCard`'s `.term write` (same component — no drift).
-- [ ] A5 CSS: `.answerHistoryBar` styles in `Main.scss` next to the
+- [x] A5 CSS: `.answerHistoryBar` styles in `Main.scss` next to the
   `.termCard` styles (square ~10px, gap, green/red/hollow variants).
-- [ ] A6 Unit tests (new `sessionUtils.test.js`, following
+- [x] A6 Unit tests (new `sessionUtils.test.js`, following
   `termSelection.test.js`): history append + 5 cap + absent-history
   tolerance; `<= 0 → red` classification; 3-streak eligibility helper
-  (B2, write it here too).
+  (B2, write it here too). (15 tests; exact nextDate assertions pin the
+  clock with `jest.useFakeTimers` because `normalizeDate` snaps to the
+  08:00/17:00 slots)
+- [x] A-extra: "Ya casi" (0) renders YELLOW in the bar but still counts
+  as a bad answer for the streak (learner decision — stored raw buttons
+  made it display-only; resolves the open question).
+- [x] A-extra: debug param `?debugHistory=0,-1,1,0,0` (dev-only,
+  `debugUtils.js`) injects a fake history into the current term through
+  the real levels path and logs the failing-streak verdict. Also fixed a
+  pre-existing prop bug found while wiring: `RecognizeKanjiCard` /
+  `WriteKanjiCard` destructured `pointsInfo` while callers pass
+  `levelsInfo` — recognize/write review cards never showed the level
+  badge.
 - [ ] A7 Manual: grade terms in all three views — bar fills in order,
   survives the combined-session cache syncs, skip/continue does not
   append, old terms (no history) show no bar, numpad/main keys and mouse
@@ -561,30 +574,25 @@ Part A — history tracking + bar:
 
 Part B — partial reveal:
 
-- [ ] B1 `getAnswerHint(answerText)` in `sessionUtils.js` (or a small
-  `hintUtils.js`): the first-word / 25%-chars rule, min 1 char. Unit
-  tests: multi-word, single short word, long sentence, empty string.
-- [ ] B2 `hasFailingStreak(history, 3)` (written with A6) + eligibility
-  computed in the three views:
-  `hasFailingStreak(levels[currentTermId]?.history)`.
-- [ ] B3 New `useAnswerReveal(isEligible)` hook (hooks/): the
-  `hidden → hint → full → hidden` state machine (non-eligible terms skip
-  the hint state). Wire into the three views replacing the bare
-  `showAnswer` toggle; `useReviewSessionKeys`' `onReveal` calls
-  `cycleReveal` — key and mouse go through the same cycle.
-- [ ] B4 Cards: `TermCard`/`CardAnswerSection` accept the reveal state —
-  `hint` renders `CardAnswerSection` with the partial answer (revealed
-  part normal, remainder blurred), `full` renders today's output. Cards
-  need the raw answer STRING for the hint (NormalTermCard has it before
-  wrapping into elements — pass it down as a new prop). Recognize kanji:
-  same (meaning string). Write mode: no hint state (stays
-  hidden/full via the same hook with `isEligible: false` forced).
-- [ ] B5 CSS: hint display styling (blur strength/transition) in
-  `Main.scss`.
-- [ ] B6 Manual: force the streak (answer a term wrong 3× across
-  sessions), confirm the hint appears on first reveal and full on second;
-  confirm non-streak terms behave exactly as today (single reveal); the
-  already-seen continue path is unaffected.
+- [ ] B1 `getAnswerHint(answerText)` in `sessionUtils.js`: the
+  first-word / 25%-chars rule, min 1 char; returns the FULL answer string
+  with the non-revealed part masked (`HINT_MASK_CHAR = "□"`, spaces kept
+  visible). Unit tests: multi-word, single short word, long sentence,
+  empty string, spaces preserved.
+- [ ] B2 Eligibility: `hasFailingStreak` (written with A6) computed in
+  the TermCard-based wrappers (`NormalTermCard`, `RecognizeKanjiCard`) —
+  they already hold the level entry AND the raw answer string, so the
+  views stay untouched. Write mode excluded (no hint).
+- [ ] B3 `TermCard` renders the hint on the QUESTION side, above the
+  "Haz click para ver la respuesta" prompt (which must stay visible) —
+  no new reveal state: `showAnswer` remains the hidden/full toggle and
+  reveal keeps showing the whole answer (supersedes the `useAnswerReveal`
+  state machine from the original plan).
+- [ ] B4 CSS: `.answerHint` styling in `Main.scss`.
+- [ ] B5 Manual: force the streak (or use `?debugHistory=-1,-1,-1`) —
+  eligible terms show the hint instantly on the question side with the
+  click prompt; non-streak terms unchanged; the already-seen continue
+  path is unaffected; the debug log matches what renders.
 
 **Open questions / risks:**
 - Does 0 ("Ya casi") count as incorrect (red)? Recommended yes — it never
@@ -595,13 +603,10 @@ Part B — partial reveal:
   combined). Spanish direction trap: first word may be an article
   ("el/la/un") — a useless hint; if that bites, skip articles when
   picking the revealed word.
-- Blur-remainder vs truncated string for the hint display (blur
-  proposed — position context + teaser).
-- Two-stage reveal (proposed) vs hint visible on the QUESTION side for
-  eligible terms: the latter scaffolds before the recall attempt but
-  spoils it; the former keeps the question side honest. The learner's
-  "reveal keeps revealing the whole answer" phrasing fits the two-stage
-  reading.
+- Blur-remainder vs truncated string for the hint display: RESOLVED —
+  masked squares (whole answer rendered, rest as "□").
+- Two-stage reveal vs hint visible on the QUESTION side: RESOLVED — hint
+  shows instantly on the question side; no new reveal state.
 - History only accumulates post-launch: expect a quiet ramp-up (no bars,
   no auto-hints) until terms accumulate ≥1 / ≥3 graded answers.
 - If the `ReviewView` split (refactor Phase 3) lands mid-work, A2's

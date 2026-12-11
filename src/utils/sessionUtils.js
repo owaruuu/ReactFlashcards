@@ -86,9 +86,9 @@ export function isCorrectAnswer(button) {
 }
 
 /**
- * P-007 Part B (written with Part A so it can be unit tested): true when
- * the term's last `streak` recorded answers were ALL incorrect — drives
- * the automatic partial-answer reveal for hard terms.
+ * P-007 Part B: true when the term's last `streak` recorded answers were
+ * ALL incorrect — drives the automatic partial-answer reveal for hard
+ * terms.
  * @param {int[]|undefined} history
  * @param {int} streak
  * @returns {boolean}
@@ -99,6 +99,63 @@ export function hasFailingStreak(history, streak = 3) {
     }
 
     return history.slice(-streak).every((button) => !isCorrectAnswer(button));
+}
+
+// P-007 Part B: the character that masks the non-revealed part of the
+// answer hint. White square (U+25A1) — browsers fall back to a system
+// font when Noto Serif lacks the glyph; swap the constant here if it ever
+// renders badly on some device.
+export const HINT_MASK_CHAR = "■";
+
+// P-007 Part B: fraction of a single-word answer shown as a hint.
+const HINT_FRACTION = 0.25;
+
+/**
+ * P-007 Part B: builds the answer hint shown instantly on the question
+ * side for hard terms. The WHOLE answer is returned — the hinted part
+ * stays readable and the rest is masked; spaces stay visible so the word
+ * structure remains a hint by itself.
+ * Rule: multi-word answers reveal the first word; single-word answers
+ * reveal the first ceil(HINT_FRACTION) characters, minimum 1.
+ * @param {string} answerText the raw answer string
+ * @returns {string} the masked answer ("" for empty input)
+ */
+export function getAnswerHint(answerText) {
+    if (typeof answerText !== "string" || answerText.length < 1) {
+        return "";
+    }
+
+    const firstSpace = answerText.indexOf(" ");
+    const revealedLength =
+        firstSpace > 0
+            ? firstSpace
+            : Math.max(1, Math.ceil(answerText.length * HINT_FRACTION));
+
+    let hinted = "";
+    for (let index = 0; index < answerText.length; index++) {
+        const revealed =
+            index < revealedLength || answerText[index] === " ";
+        hinted += revealed ? answerText[index] : HINT_MASK_CHAR;
+    }
+
+    return hinted;
+}
+
+/**
+ * P-007 Part B: the hint for a card — the masked answer when the term is
+ * on a failing streak, undefined otherwise. Shared by the TermCard-based
+ * wrappers (NormalTermCard, RecognizeKanjiCard) so the eligibility check
+ * and the display rule can't drift between them.
+ * @param {object|undefined} levelsEntry the term's level entry
+ * @param {string} rawAnswer the answer the card is about to hide
+ * @returns {string|undefined}
+ */
+export function getHardTermHint(levelsEntry, rawAnswer) {
+    if (!hasFailingStreak(levelsEntry?.history)) {
+        return undefined;
+    }
+
+    return getAnswerHint(rawAnswer);
 }
 
 /**
