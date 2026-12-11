@@ -1,5 +1,6 @@
 export const version =
-"0.3.4-a - 11/12/2026 - keyboard controls for review and combined sessions: space/0 reveal, 1/2/3 grade+continue, f/m star/mute, with key-hint badges on every control";
+"0.3.5-a - 11/12/2026 - hard-word UX: last-5 answers bar in term cards (green/yellow/red) + instant escalating hints for failing words (25/50/75%), masked with squares";
+// "0.3.4-a - 11/12/2026 - keyboard controls for review and combined sessions: space/0 reveal, 1/2/3 grade+continue, f/m star/mute, with key-hint badges on every control";
 // "0.3.3-b - 10/12/2026 - kanji rework part B: smart study panel on /lectures/kanji (recognize+write groups, 30 most-needed kanji across filtered sets), kanji combined sessions on row 0 with dedicated review view";
 // "0.3.3-a - 10/12/2026 - kanji rework part A: recognize+write study the same kanjiList, recognize attributes renamed to recognize_kanji_* (id-collision fix), new RecognizeKanjiCard, 9 dead kanji files removed";
 // "0.3.2-b - 09/12/2026 - bigger maskable splash icon, header version tag, removed pwa debug route and broken sw version sync script";

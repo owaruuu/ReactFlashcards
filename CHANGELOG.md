@@ -5,6 +5,31 @@ the same numeric version; numeric bumps reset the letter to `-a` for real
 features/fixes. `package.json` holds the numeric version; `src/utils/version.js`
 holds the full versioned string shown in the console.
 
+## 0.3.5-a — 2026-12-11
+
+- answer history (P-007 Part A): the last 5 answers per term (per direction)
+  are stored inside the SRS level entry — zero backend change (the `/points`
+  route writes `newPoints` wholesale) — and rendered as a 5-slot bar inside
+  the term cards, oldest → newest: green = correct, yellow = "Ya casi"
+  (still counts as a bad answer for the streak), red = incorrect, hollow =
+  no record yet. Skip/continue never appends.
+- one SRS write path: `getNextLevelInfo` (sessionUtils) is now the single
+  source of level/nextDate/history math; `ReviewView.getNewPoints` delegates
+  to it (the mirrored implementation and its dead `diffHours` are gone)
+- instant hints for hard words (P-007 Part B): terms with 3+ wrong answers
+  in a row show a masked hint on the QUESTION side, next to "Haz click para
+  ver la respuesta" — the whole answer rendered, the non-revealed part as
+  black squares, spaces visible. Escalates with the streak: 3 → 25%,
+  4 → 50%, 5+ → 75% (capped so the hint can never BE the answer). Japanese
+  flipped cards hint the word (the `term` field), never the kanji — the
+  kanji (`extra`) is a memory helper, not the answer. Write mode excluded.
+- dev-only debug param `?debugHistory=0,-1,1,0,0` injects a fake history
+  through the real levels path and logs the streak/hint verdict
+- fixed a pre-existing prop bug: `RecognizeKanjiCard`/`WriteKanjiCard`
+  destructured `pointsInfo` while callers pass `levelsInfo`, so
+  recognize/write review cards never showed the level badge
+- kanji term card styles fix (term area position)
+
 ## 0.3.4-a — 2026-12-11
 
 - keyboard controls for review sessions (P-006): Space / numpad 0 reveals the
