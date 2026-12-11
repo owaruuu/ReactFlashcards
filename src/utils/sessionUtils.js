@@ -55,16 +55,66 @@ export function getNewLevel(level, change) {
     return level + change;
 }
 
+// P-007 Part A: how many answers are remembered per term (per direction).
+const HISTORY_SIZE = 5;
+
 /**
- * Computes the resulting level and next review date for a term after an
- * answer button press (the SRS write used by the combined sessions):
+ * P-007 Part A: appends the answered button to the term's answer history
+ * (oldest first, capped at the last HISTORY_SIZE answers). Tolerates terms
+ * without a history (studied before the feature): they start one here.
+ * Buttons are stored RAW (-2 | -1 | 0 | 1) so display rules (green/red and
+ * any future middle state) can change without migrating data.
+ * @param {int[]|undefined} previousHistory
+ * @param {int} button
+ * @returns {int[]}
+ */
+export function appendAnswerHistory(previousHistory, button) {
+    const history = Array.isArray(previousHistory) ? previousHistory : [];
+    return [...history, button].slice(-HISTORY_SIZE);
+}
+
+/**
+ * P-007 Part A: a graded answer counts as correct only when it advanced
+ * the SRS (button > 0). "Ya casi" (0) and every wrong button count as
+ * incorrect — they never move the term forward, which is the "not being
+ * memorized" signal the history bar and the failing streak exist to show.
+ * @param {int} button
+ * @returns {boolean}
+ */
+export function isCorrectAnswer(button) {
+    return button > 0;
+}
+
+/**
+ * P-007 Part B (written with Part A so it can be unit tested): true when
+ * the term's last `streak` recorded answers were ALL incorrect — drives
+ * the automatic partial-answer reveal for hard terms.
+ * @param {int[]|undefined} history
+ * @param {int} streak
+ * @returns {boolean}
+ */
+export function hasFailingStreak(history, streak = 3) {
+    if (!Array.isArray(history) || history.length < streak) {
+        return false;
+    }
+
+    return history.slice(-streak).every((button) => !isCorrectAnswer(button));
+}
+
+/**
+ * Computes the resulting level, next review date AND answer history for a
+ * term after an answer button press (the SRS write shared by ReviewView
+ * and the combined sessions):
  * -1/-2 wrong answers wait 12 hours, 0 keeps the level, 1 raises it.
- * Mirrors the logic of ReviewView's getNewPoints.
+ * P-007: this is now the SINGLE source of SRS math — ReviewView's
+ * getNewPoints delegates here instead of mirroring the logic.
  * @param {int} currentLevel level BEFORE the answer (1 when never studied)
  * @param {int} button -1 | -2 | 0 | 1
- * @returns {level, nextDate}
+ * @param {object|undefined} previousEntry the term's previous level entry
+ *   ({ level, nextDate, history? }) — only its history is read
+ * @returns {level, nextDate, history}
  */
-export function getNextLevelInfo(currentLevel = 1, button) {
+export function getNextLevelInfo(currentLevel = 1, button, previousEntry) {
     const today = new Date();
     let nextDate = new Date(today);
 
@@ -84,7 +134,11 @@ export function getNextLevelInfo(currentLevel = 1, button) {
     nextDate = normalizeDate(nextDate);
     const newLevel = getNewLevel(currentLevel, button);
 
-    return { level: newLevel, nextDate: nextDate };
+    return {
+        level: newLevel,
+        nextDate: nextDate,
+        history: appendAnswerHistory(previousEntry?.history, button),
+    };
 }
 
 export function getComingTerms(levelsData) {

@@ -10,7 +10,7 @@ import { min } from "lodash";
  */
 const RecognizeKanjiCard = (props) => {
     const ref = useRef(null);
-    const { termId, termsDict, pointsInfo } = props;
+    const { termId, termsDict, levelsInfo } = props;
 
     const [width, setWidth] = useState(0);
 
@@ -42,7 +42,7 @@ const RecognizeKanjiCard = (props) => {
             {...props}
             term={termContent}
             answer={answerContent}
-            points={pointsInfo?.[termId]}
+            level={levelsInfo?.[termId]}
         />
     );
 };

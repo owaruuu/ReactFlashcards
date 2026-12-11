@@ -1,5 +1,10 @@
 import { useContext, useState } from "react";
-import { Link, useNavigate, useOutletContext } from "react-router-dom";
+import {
+    Link,
+    useLocation,
+    useNavigate,
+    useOutletContext,
+} from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import Spinner from "react-bootstrap/Spinner";
 import { AppContext } from "../../context/AppContext";
@@ -22,6 +27,10 @@ import {
     useReviewSessionKeys,
     REVIEW_KEY_HINTS,
 } from "../../hooks/keyboardHook";
+import {
+    getDebugHistory,
+    withDebugHistory,
+} from "../../utils/debugUtils";
 import "../../components/Styles/Main.scss";
 import "../../components/ReviewScreen/Styles/ReviewScreen.scss";
 import { useLectureQuery } from "../../hooks/userDataQueryHook.js";
@@ -36,6 +45,10 @@ const CombinedSessionView = () => {
     const { lectures } = useContext(AppContext);
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+
+    // P-007 debug: /?debugHistory=0,-1,1,0,0 injects a fake answer history
+    // (dev builds only)
+    const debugHistory = getDebugHistory(useLocation().search);
 
     const [showAnswer, setShowAnswer] = useState(false);
     const [feedbackMessage, setFeedbackMessage] = useState("");
@@ -109,10 +122,16 @@ const CombinedSessionView = () => {
         }
 
         const currentLevel = levels[currentTermId]?.level ?? 1;
+        //P-007: the previous entry is passed so the answer history chains
+        //across answers (shared SRS math in sessionUtils)
         const newEntry =
             button === null || button === undefined
                 ? levels[currentTermId]
-                : getNextLevelInfo(currentLevel, button);
+                : getNextLevelInfo(
+                      currentLevel,
+                      button,
+                      levels[currentTermId],
+                  );
         const newLevels = { ...levels, [currentTermId]: newEntry };
         const remainingItems = items.slice(1);
         const newSession = {
@@ -306,7 +325,11 @@ const CombinedSessionView = () => {
                         }
                         flipped={direction === "spanish"}
                         state={termsData[currentTermId]}
-                        levelsInfo={levels}
+                        levelsInfo={withDebugHistory(
+                            levels,
+                            currentTermId,
+                            debugHistory,
+                        )}
                         revealHint={REVIEW_KEY_HINTS.reveal}
                     />
                 )}

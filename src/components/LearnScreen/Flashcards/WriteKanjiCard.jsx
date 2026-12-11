@@ -4,6 +4,7 @@ import { CgUndo } from "react-icons/cg";
 import { Button, Spinner } from "react-bootstrap";
 import { MdOutlineClear } from "react-icons/md";
 import SquareIconButton from "../../Buttons/SquareIconButton";
+import AnswerHistoryBar from "../AnswerHistoryBar";
 import DashCross from "../../Misc/DashCross";
 import { getKanjiSvgName } from "../../../utils/utils";
 import { useGetKanjiSvgDataQuery } from "../../../hooks/kanjiSvgDataQueryHook";
@@ -18,7 +19,7 @@ const WriteKanjiCard = forwardRef((props, ref) => {
         answerFunction,
         handleUndo,
         handleReset,
-        pointsInfo,
+        levelsInfo,
     } = props;
 
     const [strokeColor, setStrokeColor] = useState("#ffffff");
@@ -44,11 +45,12 @@ const WriteKanjiCard = forwardRef((props, ref) => {
     //     console.log("buscando kanji, termId cambio...");
     // }, [termId]);
 
-    const points = pointsInfo?.[termId];
+    const points = levelsInfo?.[termId];
 
     return (
         <div className={classNames}>
             <div className="term write">
+                {points && <AnswerHistoryBar history={points.history} />}
                 {points && <div className="points">{points.points}</div>}
                 {term?.meaning ? term.meaning : "Cargando..."}
             </div>

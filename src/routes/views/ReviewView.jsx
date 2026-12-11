@@ -13,8 +13,8 @@ import {
     useSessionPointsMutation,
 } from "../../hooks/userDataQueryHook";
 import TermOptionsContainer from "../../components/TermOptionButtons/TermOptionsContainer";
-import { useParams } from "react-router-dom";
-import { getNewLevel, levelToHours } from "../../utils/sessionUtils";
+import { useParams, useLocation } from "react-router-dom";
+import { getNextLevelInfo } from "../../utils/sessionUtils";
 import { getLectureQueryString } from "../../utils/utils";
 import { useOutletContext } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
@@ -31,10 +31,13 @@ import {
 import {
     isAvailable,
     getShortTime,
-    normalizeDate,
 } from "../../utils/dateUtils";
 import { getDirectionAttributes } from "../../constants/studyAttributes";
 import { toggleTermOptionState } from "../../utils/utils";
+import {
+    getDebugHistory,
+    withDebugHistory,
+} from "../../utils/debugUtils";
 
 const HOURS_MIN = 12;
 
@@ -49,6 +52,11 @@ const ReviewView = (props) => {
 
     const { lang } = useParams();
     const navigate = useNavigate();
+
+    // P-007 debug: /?debugHistory=0,-1,1,0,0 injects a fake answer history
+    // into the current term (dev builds only; logs the failing-streak
+    // verdict to the console)
+    const debugHistory = getDebugHistory(useLocation().search);
 
     const isKanjiView = lang === "write" || lang === "recognize" ? true : false;
     const lectureDir = isKanjiView
@@ -357,7 +365,11 @@ const ReviewView = (props) => {
             state={
                 lectureQuery.data?.data?.[attributes.termsData]?.[currentTermId]
             }
-            levelsInfo={termsQueryData}
+            levelsInfo={withDebugHistory(
+                termsQueryData,
+                currentTermId,
+                debugHistory,
+            )}
             revealHint={REVIEW_KEY_HINTS.reveal}
         />
     );
@@ -371,7 +383,11 @@ const ReviewView = (props) => {
             state={
                 lectureQuery.data?.data?.[attributes.termsData]?.[currentTermId]
             }
-            levelsInfo={termsQueryData}
+            levelsInfo={withDebugHistory(
+                termsQueryData,
+                currentTermId,
+                debugHistory,
+            )}
             revealHint={REVIEW_KEY_HINTS.reveal}
         />
     );
@@ -388,7 +404,11 @@ const ReviewView = (props) => {
             handleUndo={handleUndoClick}
             handleReset={handleResetClick}
             ref={childrenRef}
-            levelsInfo={termsQueryData}
+            levelsInfo={withDebugHistory(
+                termsQueryData,
+                currentTermId,
+                debugHistory,
+            )}
         />
     );
 
@@ -405,52 +425,25 @@ const ReviewView = (props) => {
         return newValue;
     }
 
+    // P-007 A2: the SRS math lives in sessionUtils.getNextLevelInfo (one
+    // source of truth, shared with the combined sessions) — this now only
+    // picks the previous entry and merges the new one into the map.
     function getNewPoints(button) {
-        // const termsQueryData = lectureQuery.data.data[`${lang}_terms_levels`];
         const termsInfo = termsQueryData ? termsQueryData : {};
 
-        const currentTermLevel = termsInfo[currentTermId]
-            ? termsInfo[currentTermId].level
-            : 1;
+        const previousEntry = termsInfo[currentTermId];
+        const currentTermLevel = previousEntry ? previousEntry.level : 1;
 
-        const today = new Date();
-        let nextDate = new Date(today);
+        const newTermInfo = getNextLevelInfo(
+            currentTermLevel,
+            button,
+            previousEntry,
+        );
 
-        if (button === -1 || button === -2) {
-            // if left button is pressed always set next date to 12 hours from now.
-            nextDate = nextDate.setHours(nextDate.getHours() + 12);
-        } else if (button === 0) {
-            // if middle button is pressed set next date to the amount of hours corresponding to the current level - 1
-            nextDate = nextDate.setHours(
-                nextDate.getHours() + levelToHours(currentTermLevel - 1),
-            );
-        } else if (button === 1) {
-            // if right button is pressed set next date to the amount of hours corresponding to the current level
-            nextDate = nextDate.setHours(
-                nextDate.getHours() + levelToHours(currentTermLevel),
-            );
-        }
-
-        const diffHours =
-            (new Date(nextDate).getTime() - today.getTime()) / (1000 * 60 * 60);
-
-        nextDate = normalizeDate(nextDate);
-
-        const newLevel = getNewLevel(currentTermLevel, button);
-
-        //TODO: cambiar logica para staging
-        //calcular que hacer con el nivel
-        //calcular horas basado en...
-        const newTermInfo = {
-            level: newLevel,
-            nextDate: nextDate,
-        };
-
-        const newValue = {
+        return {
             ...termsInfo,
             [currentTermId]: newTermInfo,
         };
-        return newValue;
     }
 
     function createDissappearingCard() {

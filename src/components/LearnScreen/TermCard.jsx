@@ -1,4 +1,5 @@
 import CardAnswerSection from "./CardAnswerSection.jsx";
+import AnswerHistoryBar from "./AnswerHistoryBar";
 import KeyHint from "../Misc/KeyHint";
 
 const TermCard = (props) => {
@@ -8,6 +9,7 @@ const TermCard = (props) => {
     return (
         <div className={`termCard ${props.old ? "old" : ""} ${props.state === "highlighted" ? "gold" : props.state === "muted" ? "muted" : ""}`}>
             <div className="term">
+                {level && <AnswerHistoryBar history={level.history} />}
                 {level && <div className="points">nivel:{level.level}</div>}
                 <span>{props.term}</span>
             </div>

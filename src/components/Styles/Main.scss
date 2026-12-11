@@ -1580,6 +1580,46 @@
             }
         }
 
+        // P-007: last-5-answers bar (AnswerHistoryBar) — oldest left,
+        // newest right; hollow slot = no recorded answer yet
+        .answerHistoryBar {
+            position: absolute;
+            right: 80px;
+            top: 10px;
+            display: inline-flex;
+            gap: 1px;
+            // padding: 3px 0;
+            justify-self: center;
+            border: 2px #111d5d solid;
+    background: #111d5d;
+    border-radius: 4px;
+        }
+
+        .answerHistory {
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            // border: 1px solid rgba(255, 255, 255, 0.4);
+
+            &.correct {
+                background-color: #35b04a;
+            }
+
+            // "Ya casi" (button 0) — it counts as a bad answer for the
+            // failing streak, but it reads differently in the bar
+            &.neutral {
+                background-color: $gold-accent;
+            }
+
+            &.wrong {
+                background-color: #e04444;
+            }
+
+            &.empty {
+                opacity: 0.35;
+            }
+        }
+
         .kanjiSection {
             padding: 10px;
             display: flex;
