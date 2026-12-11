@@ -102,7 +102,8 @@ export function hasFailingStreak(history, streak = 3) {
 }
 
 // P-007 Part B: the character that masks the non-revealed part of the
-// answer hint. White square (U+25A1) — browsers fall back to a system
+// P-007 Part B: the character that masks the non-revealed part of the
+// answer hint. Black square (U+25A0) — browsers fall back to a system
 // font when Noto Serif lacks the glyph; swap the constant here if it ever
 // renders badly on some device.
 export const HINT_MASK_CHAR = "■";

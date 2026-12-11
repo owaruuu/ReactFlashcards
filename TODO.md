@@ -574,21 +574,28 @@ Part A — history tracking + bar:
 
 Part B — partial reveal:
 
-- [ ] B1 `getAnswerHint(answerText)` in `sessionUtils.js`: the
+- [x] B1 `getAnswerHint(answerText)` in `sessionUtils.js`: the
   first-word / 25%-chars rule, min 1 char; returns the FULL answer string
-  with the non-revealed part masked (`HINT_MASK_CHAR = "□"`, spaces kept
+  with the non-revealed part masked (`HINT_MASK_CHAR`, spaces kept
   visible). Unit tests: multi-word, single short word, long sentence,
-  empty string, spaces preserved.
-- [ ] B2 Eligibility: `hasFailingStreak` (written with A6) computed in
+  empty string, spaces preserved. (`getHardTermHint` wraps eligibility +
+  hint in one call; mask is a swappable knob — learner swapped the white
+  square for a black one ("■"), the test stays glyph-agnostic)
+- [x] B2 Eligibility: `hasFailingStreak` (written with A6) computed in
   the TermCard-based wrappers (`NormalTermCard`, `RecognizeKanjiCard`) —
   they already hold the level entry AND the raw answer string, so the
-  views stay untouched. Write mode excluded (no hint).
-- [ ] B3 `TermCard` renders the hint on the QUESTION side, above the
+  views stay untouched. Write mode excluded (no hint). (learner
+  correction: for normal lectures the KANJI lives in `extra` and the
+  japanese word (kana) is the `term` field — the flipped-card hint
+  targets `termsDict[termId].term` only, never the extra; hinting the
+  kanji would give the answer away. NOTE: kanji sets use the OPPOSITE
+  convention — `extra` is the kana reading there)
+- [x] B3 `TermCard` renders the hint on the QUESTION side, above the
   "Haz click para ver la respuesta" prompt (which must stay visible) —
   no new reveal state: `showAnswer` remains the hidden/full toggle and
   reveal keeps showing the whole answer (supersedes the `useAnswerReveal`
   state machine from the original plan).
-- [ ] B4 CSS: `.answerHint` styling in `Main.scss`.
+- [x] B4 CSS: `.answerHint` styling in `Main.scss`.
 - [ ] B5 Manual: force the streak (or use `?debugHistory=-1,-1,-1`) —
   eligible terms show the hint instantly on the question side with the
   click prompt; non-streak terms unchanged; the already-seen continue

@@ -23,6 +23,15 @@ const NormalTermCard = (props) => {
     const japSentence =
         termId !== undefined ? termsDict[termId].japSentence : "";
 
+    // P-007 Part B: for flipped (spanish-direction) cards the answer side
+    // shows the japanese word rendered as `word - kanji`. For normal
+    // lectures the kanji lives in `extra` and is a memory helper, NOT
+    // part of the answer — hinting it would give the word away — so the
+    // hint is computed from the WORD only (the `term` field, the kana).
+    // A term without extra is already just the word.
+    const japaneseWord =
+        termId !== undefined ? termsDict[termId].term : "";
+
     const termContent = <span>{flipped ? answer : term}</span>;
     const answerContent = <span>{flipped ? term : answer}</span>;
 
@@ -32,7 +41,7 @@ const NormalTermCard = (props) => {
     // section will show, so the hint targets the same string.
     const answerHint = getHardTermHint(
         levelsInfo?.[termId],
-        flipped ? term : answer,
+        flipped ? (japaneseWord || term) : answer,
     );
 
     return (

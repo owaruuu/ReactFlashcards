@@ -150,7 +150,10 @@ describe("getAnswerHint", () => {
     it("masks with the white square constant", () => {
         //4 chars -> ceil(1) = 1 revealed
         expect(getAnswerHint("casa")).toBe("c" + HINT_MASK_CHAR.repeat(3));
-        expect(HINT_MASK_CHAR).toBe("□");
+        //the mask char is a swappable knob (single non-space character) —
+        //don't pin the glyph here
+        expect(HINT_MASK_CHAR).toHaveLength(1);
+        expect(HINT_MASK_CHAR).not.toMatch(/\s/);
     });
 
     it("returns empty for empty or non-string input", () => {
