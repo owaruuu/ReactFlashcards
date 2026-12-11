@@ -80,3 +80,11 @@ export function reorderTermsList(originalList, data) {
 export function getKanjiSvgName(kanji) {
     return kanjiLookup[kanji].at(-1);
 }
+
+// P-006 Part 2: shared toggle rule for the term option buttons (star/mute) —
+// activating the option a term already has resets it to "". Used by
+// TermOptionButton (mouse) and the f/m keyboard bindings (ReviewView) so the
+// two paths can't drift.
+export function toggleTermOptionState(currentState, option) {
+    return currentState === option ? "" : option;
+}

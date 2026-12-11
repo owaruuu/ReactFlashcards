@@ -1,15 +1,14 @@
 import React from "react";
 import TermOptionButtonIcon from "./TermOptionButtonIcon";
+import { toggleTermOptionState } from "../../utils/utils";
 
 const TermOptionButton = (props) => {
     function onClick(option) {
-        let newValue = option;
-
-        if (newValue === props.state) {
-            newValue = "";
-        }
-
-        props.onIconClick(props.language, props.termId, newValue);
+        props.onIconClick(
+            props.language,
+            props.termId,
+            toggleTermOptionState(props.state, option),
+        );
         //TODO use debounce para actualizar db
     }
 

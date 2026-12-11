@@ -494,12 +494,12 @@ small floating badges so the mapping is discoverable.
 
 Part 1 — keybinding hook (pure logic, no UI):
 
-- [ ] New `src/hooks/keyboardHook.js` (matches `*Hook.js` naming):
+- [x] New `src/hooks/keyboardHook.js` (matches `*Hook.js` naming):
   `useKeyboardBindings({ enabled, bindings })` — one `keydown` listener on
   `window` in a `useEffect`; `bindings` is `{ [key]: handler }`.
-- [ ] Decide the dependency story consciously: re-register every render
+- [x] Decide the dependency story consciously: re-register every render
   (cheap, always-fresh closures) or latest-ref pattern.
-- [ ] Built-in guards inside the listener: ignore `event.repeat` (held-down
+- [x] Built-in guards inside the listener: ignore `event.repeat` (held-down
   keys must not grade a card five times); ignore when `event.target` is
   editable (`input`, `textarea`, `select`, `isContentEditable`); do nothing
   when `enabled === false`; `preventDefault()` for keys with default browser
@@ -507,19 +507,19 @@ Part 1 — keybinding hook (pure logic, no UI):
 
 Part 2 — wire the actions in `ReviewView.jsx` (`enabled = !showModal`):
 
-- [ ] Extract the button config: export `lowerButtons`/`higherButtons` (or a
+- [x] Extract the button config: export `lowerButtons`/`higherButtons` (or a
   `getButtonSet(level)` helper) from `AnswerButtons.jsx` so the rendered
   buttons and the key handler share one source of truth.
-- [ ] Reveal: bind `" "` and `"0"` → `handleClick`.
-- [ ] Grades: bind `"1"`/`"2"`/`"3"` → `handleNextTerm(buttonSet[index].level)`
+- [x] Reveal: bind `" "` and `"0"` → `handleClick`.
+- [x] Grades: bind `"1"`/`"2"`/`"3"` → `handleNextTerm(buttonSet[index].level)`
   when `showAnswer && isTermAvailable`.
-- [ ] Continue: same keys → `handleNextTerm(null)` when
+- [x] Continue: same keys → `handleNextTerm(null)` when
   `showAnswer && !isTermAvailable` (exact `NextButton` behavior).
-- [ ] Favorite/mute: extract the toggle rule from `TermOptionButton.jsx`
+- [x] Favorite/mute: extract the toggle rule from `TermOptionButton.jsx`
   (current value → `""`) into a small shared helper (e.g. `src/utils/`), use
   it in both places. Keyboard path: read current state from
   `termsData[currentTermId]`, compute the new value, call `onIconClick`.
-- [ ] Deliberately unhandled: the `fixButton` ("Arreglar sesión") case when
+- [x] Deliberately unhandled: the `fixButton` ("Arreglar sesión") case when
   `validId === false` — keys do nothing there, mouse only.
 
 Part 3 — floating key-hint badges:

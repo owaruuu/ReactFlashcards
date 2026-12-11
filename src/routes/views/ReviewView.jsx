@@ -22,14 +22,18 @@ import NormalTermCard from "../../components/LearnScreen/NormalTermCard";
 import RecognizeKanjiCard from "../../components/LearnScreen/Flashcards/RecognizeKanjiCard";
 import WriteKanjiCard from "../../components/LearnScreen/Flashcards/WriteKanjiCard";
 import DisappearingElement from "../../components/Misc/DisappearingElement";
-import AnswerButtons from "../../components/ReviewView/AnswerButtons.jsx";
+import AnswerButtons, {
+    getButtonSet,
+} from "../../components/ReviewView/AnswerButtons.jsx";
 import ErrorFlashCard from "../../components/LearnScreen/Flashcards/ErrorFlashCard.jsx";
+import { useKeyboardBindings } from "../../hooks/keyboardHook";
 import {
     isAvailable,
     getShortTime,
     normalizeDate,
 } from "../../utils/dateUtils";
 import { getDirectionAttributes } from "../../constants/studyAttributes";
+import { toggleTermOptionState } from "../../utils/utils";
 
 const HOURS_MIN = 12;
 
@@ -88,6 +92,14 @@ const ReviewView = (props) => {
     const lectureSessionAndPointsMutation = useSessionPointsMutation(
         getLectureQueryString(lecture.lectureId),
     );
+
+    // P-006 Part 2: the same condition the mouse buttons pass as `loading`
+    // (three copies before) — the keyboard guards reuse it so keys and
+    // clicks can't disagree about when actions are allowed.
+    const mutationsPending =
+        lectureCreateSessionMutation.status === "pending" ||
+        lectureSessionAndPointsMutation.status === "pending" ||
+        termOptionsMutation.status === "pending";
 
     //helper para cambiar el estado de los tabs
     useEffect(() => {
@@ -246,11 +258,7 @@ const ReviewView = (props) => {
             <NextButton
                 next={termsIds.length > 1 ? true : false}
                 onClick={handleNextTerm}
-                loading={
-                    lectureCreateSessionMutation.status === "pending" ||
-                    lectureSessionAndPointsMutation.status === "pending" ||
-                    termOptionsMutation.status === "pending"
-                }
+                loading={mutationsPending}
             />
         </div>
     );
@@ -261,6 +269,56 @@ const ReviewView = (props) => {
 
     // const timeElapsedSinceLastAnswer = getHoursSinceAnswer();
     const isTermAvailable = getTermAvailability();
+
+    // P-006 Part 2: keyboard controls for the review session — reveal
+    // (Space / numpad 0), grade (1/2/3, leftmost = "1"), continue (1/2/3
+    // when the term was already seen), favorite (f), mute (m). The handlers
+    // close over this render's values and the bindings object is rebuilt
+    // every render, so the hook always sees fresh state.
+    useKeyboardBindings({
+        enabled: !showModal,
+        bindings: {
+            " ": handleClick,
+            "0": handleClick,
+            "1": () => handleAnswerKey(0),
+            "2": () => handleAnswerKey(1),
+            "3": () => handleAnswerKey(2),
+            f: () => handleOptionKey("highlighted"),
+            m: () => handleOptionKey("muted"),
+        },
+    });
+
+    // P-006: 1/2/3 mirror what is on screen. Term already seen -> the same
+    // keys act as the NextButton (`null` keeps the current levels). Grade
+    // keys only work with the answer revealed, on a valid term — matching
+    // when the buttons are actually rendered. The fixButton case
+    // (validId === false) stays mouse-only on purpose.
+    function handleAnswerKey(buttonIndex) {
+        if (!isTermAvailable) {
+            handleNextTerm(null);
+            return;
+        }
+
+        if (!showAnswer || !validId) return;
+
+        const currentTermLevel = termsQueryData?.[currentTermId]?.level ?? 1;
+        handleNextTerm(getButtonSet(currentTermLevel)[buttonIndex].level);
+    }
+
+    // P-006: f/m replicate the TermOptionButton toggle (same value resets
+    // to "") and respect the same guards as the mouse buttons (invalid
+    // term, pending mutations).
+    function handleOptionKey(option) {
+        if (!validId || mutationsPending) return;
+
+        const currentState =
+            lectureQuery.data?.data?.[attributes.termsData]?.[currentTermId];
+        onIconClick(
+            lang,
+            currentTermId,
+            toggleTermOptionState(currentState, option),
+        );
+    }
 
     function getTermAvailability() {
         // const termsQueryData = lectureQuery.data.data[`${lang}_terms_levels`];
@@ -505,11 +563,7 @@ const ReviewView = (props) => {
                     onIconClick={onIconClick}
                     termId={currentTermId}
                     validId={validId}
-                    loading={
-                        lectureCreateSessionMutation.status === "pending" ||
-                        lectureSessionAndPointsMutation.status === "pending" ||
-                        termOptionsMutation.status === "pending"
-                    }
+                    loading={mutationsPending}
                 />
                 <div className="feedback">
                     <p>{feedbackMessage}</p>
@@ -524,12 +578,7 @@ const ReviewView = (props) => {
                         handleNextTerm={handleNextTerm}
                         onClick={handleNextTerm}
                         fixSession={fixSession}
-                        loading={
-                            lectureCreateSessionMutation.status === "pending" ||
-                            lectureSessionAndPointsMutation.status ===
-                                "pending" ||
-                            termOptionsMutation.status === "pending"
-                        }
+                        loading={mutationsPending}
                         validId={validId}
                     />
                 ) : (
