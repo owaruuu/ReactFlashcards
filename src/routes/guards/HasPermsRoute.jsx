@@ -7,7 +7,7 @@ const HasPermissionRoute = ({ element, isKanjiView }) => {
     // const { perms } = useOutletContext();
     // console.log("🚀 ~ HasPermissionRoute ~ perms:", perms);
     const { lectures, kanjiSets } = useContext(AppContext);
-    console.log("🚀 ~ HasPermissionRoute ~ lectures:", lectures);
+    // console.log("🚀 ~ HasPermissionRoute ~ lectures:", lectures);
     const { lectureId } = useParams();
 
     let lecture;

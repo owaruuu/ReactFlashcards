@@ -5,6 +5,25 @@ the same numeric version; numeric bumps reset the letter to `-a` for real
 features/fixes. `package.json` holds the numeric version; `src/utils/version.js`
 holds the full versioned string shown in the console.
 
+## 0.3.4-a — 2026-12-11
+
+- keyboard controls for review sessions (P-006): Space / numpad 0 reveals the
+  answer, 1/2/3 grade (leftmost = "1") or continue when the term was already
+  seen, `f` toggles favorite and `m` toggles mute — a full mouse-free review
+  loop
+- new `useKeyboardBindings` hook (single window keydown listener; guards:
+  key repeat, editable targets, disabled while the options modal is open,
+  `preventDefault` on handled keys) with the shared `useReviewSessionKeys`
+  wiring on top of it
+- floating key-hint badges (`KeyHint`) on every keyboard-controlled control
+  (reveal area, grade buttons, star/mute, next button), shared labels via
+  `REVIEW_KEY_HINTS`, hidden on touch devices
+- keyboard controls extended to the combined sessions (words + kanji) — the
+  three session views share one key map, one decision logic and one label
+  set, so they can't drift
+- grade keys answer with or without the answer revealed (deliberate behavior
+  change from the original plan)
+
 ## 0.3.3-b — 2026-12-10
 
 - kanji lessons rework, Part B (P-005): smart-session panel on
