@@ -1,4 +1,7 @@
-import { hasFailingStreak } from "./sessionUtils";
+import {
+    getFailingStreak,
+    getHintFraction,
+} from "./sessionUtils";
 
 // P-007 debug helpers: inject a fake answer history through the query
 // string so the history bar (and, once Part B lands, the hint eligibility)
@@ -33,9 +36,13 @@ export function getDebugHistory(search) {
         return undefined;
     }
 
-    //the confirmation the hint eligibility would rely on (Part B)
+    //the confirmation the hint eligibility relies on — now reporting the
+    //escalation level (25% / 50% / 75% by streak length)
+    const fraction = getHintFraction(parsed);
     console.log(
-        `P-007 debug history [${parsed.join(", ")}] -> failing streak of 3: ${hasFailingStreak(parsed)}`,
+        `P-007 debug history [${parsed.join(", ")}] -> streak ${getFailingStreak(parsed)}, hint: ${
+            fraction > 0 ? `${Math.round(fraction * 100)}%` : "none"
+        }`,
     );
 
     return parsed;

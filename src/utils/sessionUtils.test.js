@@ -2,6 +2,8 @@ import {
     appendAnswerHistory,
     isCorrectAnswer,
     hasFailingStreak,
+    getFailingStreak,
+    getHintFraction,
     getNextLevelInfo,
     levelToHours,
     getAnswerHint,
@@ -129,6 +131,37 @@ describe("hasFailingStreak", () => {
     });
 });
 
+describe("getFailingStreak", () => {
+    it("counts the consecutive incorrect answers at the END of the history", () => {
+        expect(getFailingStreak([1, -1, -1, -1])).toBe(3);
+        expect(getFailingStreak([-1, -1, -1, 1, -1])).toBe(1);
+        expect(getFailingStreak([1, 1, 1])).toBe(0);
+        expect(getFailingStreak(undefined)).toBe(0);
+    });
+
+    it("counts 'Ya casi' (0) as incorrect", () => {
+        expect(getFailingStreak([1, 0, 0, 0])).toBe(3);
+    });
+});
+
+describe("getHintFraction", () => {
+    it("escalates with the failing streak: 3 -> 25%, 4 -> 50%, 5+ -> 75%", () => {
+        expect(getHintFraction([1, -1, -1, -1])).toBe(0.25);
+        expect(getHintFraction([-1, -1, -1, -1])).toBe(0.5);
+        expect(getHintFraction([-1, -1, -1, -1, -1])).toBe(0.75);
+    });
+
+    it("returns 0 below the first threshold or without a streak", () => {
+        expect(getHintFraction([1, 1, 1])).toBe(0);
+        expect(getHintFraction([1, -1, -1])).toBe(0);
+        expect(getHintFraction(undefined)).toBe(0);
+    });
+
+    it("only counts the trailing streak (a correct answer resets it)", () => {
+        expect(getHintFraction([1, -1, -1, -1, -1])).toBe(0.5);
+    });
+});
+
 describe("getAnswerHint", () => {
     it("masks everything after the first word of a multi-word answer, keeping spaces", () => {
         expect(getAnswerHint("casa grande")).toBe(
@@ -179,5 +212,63 @@ describe("getHardTermHint", () => {
 
     it("returns undefined without a level entry (never graded)", () => {
         expect(getHardTermHint(undefined, "casa")).toBeUndefined();
+    });
+});
+
+describe("getAnswerHint escalation", () => {
+    it("reveals more characters of a single word as the fraction grows", () => {
+        //12 chars: 25% -> 3, 50% -> 6, 75% -> 9
+        expect(getAnswerHint("responsables", 0.25)).toBe(
+            "res" + HINT_MASK_CHAR.repeat(9),
+        );
+        expect(getAnswerHint("responsables", 0.5)).toBe(
+            "respon" + HINT_MASK_CHAR.repeat(6),
+        );
+        expect(getAnswerHint("responsables", 0.75)).toBe(
+            "responsab" + HINT_MASK_CHAR.repeat(3),
+        );
+    });
+
+    it("reveals more WORDS of a multi-word answer as the fraction grows", () => {
+        //3 words: 25% -> ceil(0.75) = 1, 50% -> ceil(1.5) = 2
+        expect(getAnswerHint("ir de compras", 0.25)).toBe(
+            "ir " + HINT_MASK_CHAR.repeat(2) + " " + HINT_MASK_CHAR.repeat(7),
+        );
+        expect(getAnswerHint("ir de compras", 0.5)).toBe(
+            "ir de " + HINT_MASK_CHAR.repeat(7),
+        );
+    });
+
+    it("never reveals ALL the words or ALL the characters", () => {
+        //2-word answer at 75% -> ceil(1.5) = 2 words, capped at 1
+        expect(getAnswerHint("casa grande", 0.75)).toBe(
+            "casa " + HINT_MASK_CHAR.repeat(6),
+        );
+        //2-char word at 75% -> ceil(1.5) = 2 chars, capped at 1
+        expect(getAnswerHint("de", 0.75)).toBe("d" + HINT_MASK_CHAR);
+    });
+
+    it("returns empty for a 0 fraction", () => {
+        expect(getAnswerHint("casa", 0)).toBe("");
+    });
+});
+
+describe("getHardTermHint escalation", () => {
+    it("escalates the hint with the streak length", () => {
+        //streak 3 -> 25%
+        expect(getHardTermHint({ history: [-1, -1, -1] }, "responsables")).toBe(
+            "res" + HINT_MASK_CHAR.repeat(9),
+        );
+        //streak 4 -> 50%
+        expect(
+            getHardTermHint({ history: [-1, -1, -1, -1] }, "responsables"),
+        ).toBe("respon" + HINT_MASK_CHAR.repeat(6));
+        //streak 5 -> 75%
+        expect(
+            getHardTermHint(
+                { history: [-1, -1, -1, -1, -1] },
+                "responsables",
+            ),
+        ).toBe("responsab" + HINT_MASK_CHAR.repeat(3));
     });
 });

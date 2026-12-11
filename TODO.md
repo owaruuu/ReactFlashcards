@@ -596,6 +596,15 @@ Part B — partial reveal:
   reveal keeps showing the whole answer (supersedes the `useAnswerReveal`
   state machine from the original plan).
 - [x] B4 CSS: `.answerHint` styling in `Main.scss`.
+- [x] B-extra: hint ESCALATION (learner request) — 3 fails in a row →
+  25%, 4 → 50%, 5+ → 75% (history caps at 5 answers, so 75% is the
+  ceiling). New `getFailingStreak` (counts the trailing incorrect
+  answers) + `HINT_STEPS` table + `getHintFraction` in `sessionUtils.js`;
+  `getAnswerHint` is fraction-parameterized: multi-word reveals
+  ceil(fraction × wordCount) WORDS capped at wordCount - 1, single word
+  reveals ceil(fraction × length) chars capped at length - 1 — the hint
+  can never BE the answer. `getHardTermHint` escalates; the debug log
+  now reports `streak N, hint: 25%/50%/75%/none`.
 - [ ] B5 Manual: force the streak (or use `?debugHistory=-1,-1,-1`) —
   eligible terms show the hint instantly on the question side with the
   click prompt; non-streak terms unchanged; the already-seen continue

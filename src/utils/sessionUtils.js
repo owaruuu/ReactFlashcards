@@ -86,6 +86,29 @@ export function isCorrectAnswer(button) {
 }
 
 /**
+ * P-007 Part B: how many of the term's LAST recorded answers are
+ * incorrect (consecutive, stopping at the first correct one). Drives the
+ * hint escalation — a longer failing streak reveals more of the answer.
+ * @param {int[]|undefined} history
+ * @returns {int}
+ */
+export function getFailingStreak(history) {
+    if (!Array.isArray(history)) {
+        return 0;
+    }
+
+    let streak = 0;
+    for (let index = history.length - 1; index >= 0; index--) {
+        if (isCorrectAnswer(history[index])) {
+            break;
+        }
+        streak++;
+    }
+
+    return streak;
+}
+
+/**
  * P-007 Part B: true when the term's last `streak` recorded answers were
  * ALL incorrect — drives the automatic partial-answer reveal for hard
  * terms.
@@ -94,43 +117,86 @@ export function isCorrectAnswer(button) {
  * @returns {boolean}
  */
 export function hasFailingStreak(history, streak = 3) {
-    if (!Array.isArray(history) || history.length < streak) {
-        return false;
-    }
-
-    return history.slice(-streak).every((button) => !isCorrectAnswer(button));
+    return getFailingStreak(history) >= streak;
 }
 
-// P-007 Part B: the character that masks the non-revealed part of the
+// P-007 Part B: hint escalation — the longer the failing streak, the
+// more of the answer the hint reveals: 3 wrong in a row -> 25%,
+// 4 -> 50%, 5+ -> 75% (history caps at 5 answers, so 75% is the ceiling).
+export const HINT_STEPS = [
+    { streak: 3, fraction: 0.25 },
+    { streak: 4, fraction: 0.5 },
+    { streak: 5, fraction: 0.75 },
+];
+
+/**
+ * P-007 Part B: the fraction of the answer the hint reveals for a given
+ * history — 0 when there is no failing streak.
+ * @param {int[]|undefined} history
+ * @returns {number} 0 | 0.25 | 0.5 | 0.75
+ */
+export function getHintFraction(history) {
+    const streak = getFailingStreak(history);
+
+    let fraction = 0;
+    for (const step of HINT_STEPS) {
+        if (streak >= step.streak) {
+            fraction = step.fraction;
+        }
+    }
+
+    return fraction;
+}
+
 // P-007 Part B: the character that masks the non-revealed part of the
 // answer hint. Black square (U+25A0) — browsers fall back to a system
 // font when Noto Serif lacks the glyph; swap the constant here if it ever
 // renders badly on some device.
 export const HINT_MASK_CHAR = "■";
 
-// P-007 Part B: fraction of a single-word answer shown as a hint.
-const HINT_FRACTION = 0.25;
+// P-007 Part B: fraction of the answer shown as a hint at the FIRST
+// escalation step (3 fails in a row) — also the default.
+const HINT_FRACTION = HINT_STEPS[0].fraction;
 
 /**
  * P-007 Part B: builds the answer hint shown instantly on the question
  * side for hard terms. The WHOLE answer is returned — the hinted part
  * stays readable and the rest is masked; spaces stay visible so the word
  * structure remains a hint by itself.
- * Rule: multi-word answers reveal the first word; single-word answers
- * reveal the first ceil(HINT_FRACTION) characters, minimum 1.
+ * Rules (`fraction` comes from getHintFraction):
+ * - multi-word: reveal ceil(fraction × wordCount) words, capped at
+ *   wordCount - 1 so at least one word stays masked (the hint must never
+ *   BE the answer).
+ * - single word: reveal ceil(fraction × length) characters, minimum 1,
+ *   capped at length - 1.
  * @param {string} answerText the raw answer string
+ * @param {number} fraction 0.25 | 0.5 | 0.75
  * @returns {string} the masked answer ("" for empty input)
  */
-export function getAnswerHint(answerText) {
+export function getAnswerHint(answerText, fraction = HINT_FRACTION) {
     if (typeof answerText !== "string" || answerText.length < 1) {
+        return "";
+    }
+    if (fraction <= 0) {
         return "";
     }
 
     const firstSpace = answerText.indexOf(" ");
-    const revealedLength =
-        firstSpace > 0
-            ? firstSpace
-            : Math.max(1, Math.ceil(answerText.length * HINT_FRACTION));
+    let revealedLength;
+    if (firstSpace > 0) {
+        const words = answerText.split(" ");
+        const revealedWords = Math.min(
+            words.length - 1,
+            Math.max(1, Math.ceil(words.length * fraction)),
+        );
+        //char position where the first masked word starts
+        revealedLength = words.slice(0, revealedWords).join(" ").length;
+    } else {
+        revealedLength = Math.min(
+            Math.max(1, Math.ceil(answerText.length * fraction)),
+            Math.max(1, answerText.length - 1),
+        );
+    }
 
     let hinted = "";
     for (let index = 0; index < answerText.length; index++) {
@@ -144,19 +210,21 @@ export function getAnswerHint(answerText) {
 
 /**
  * P-007 Part B: the hint for a card — the masked answer when the term is
- * on a failing streak, undefined otherwise. Shared by the TermCard-based
- * wrappers (NormalTermCard, RecognizeKanjiCard) so the eligibility check
- * and the display rule can't drift between them.
+ * on a failing streak, undefined otherwise. The escalation comes from the
+ * streak length (3 fails -> 25%, 4 -> 50%, 5+ -> 75%). Shared by the
+ * TermCard-based wrappers (NormalTermCard, RecognizeKanjiCard) so the
+ * eligibility check and the display rule can't drift between them.
  * @param {object|undefined} levelsEntry the term's level entry
  * @param {string} rawAnswer the answer the card is about to hide
  * @returns {string|undefined}
  */
 export function getHardTermHint(levelsEntry, rawAnswer) {
-    if (!hasFailingStreak(levelsEntry?.history)) {
+    const fraction = getHintFraction(levelsEntry?.history);
+    if (fraction <= 0) {
         return undefined;
     }
 
-    return getAnswerHint(rawAnswer);
+    return getAnswerHint(rawAnswer, fraction);
 }
 
 /**
