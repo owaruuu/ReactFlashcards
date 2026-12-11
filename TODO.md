@@ -450,4 +450,166 @@ levels move. `npm run build` as the safety net.
 - Old word-based recognize progress is lost by design — the kanji section has
   always been beta; no data migration for it.
 
+---
+
+## P-007 — Hard-word UX: last-5-answers bar + partial answer reveal
+
+**Goal:** make hard-to-learn words visible and easier to rescue. Step 1:
+track the last 5 answers per word (per direction) and show a 5-slot bar
+inside the termCard, before the level badge — green square = correct answer,
+red square = incorrect. Step 2: let the reveal action show one "part" of the
+answer instead of the whole thing, applied automatically to words with 3
+wrong answers in a row; the full reveal keeps its current behavior.
+
+**Context / current state (verified 11/12/2026):**
+- SRS state lives in `{direction}_terms_levels` as
+  `{ [termId]: { level, nextDate } }`. Every graded answer rewrites the
+  whole map through `/points`.
+- **Backend needs NO change:** `transactWriteDataForUserByLectureId`
+  (cognito-server `userDataModel.js`) writes `newPoints` wholesale into
+  `pointsAttributeName` — no validation, no merging. Adding a third key to
+  each level entry flows through untouched.
+- The answer-write math is duplicated TODAY: `ReviewView.getNewPoints`
+  and `sessionUtils.getNextLevelInfo` implement the same -1/0/+1 +
+  `levelToHours` logic (the comment on the latter says "Mirrors the logic
+  of ReviewView's getNewPoints"); `getNewPoints` also carries a dead
+  `diffHours` variable. This duplication is where the history logic must
+  NOT be duplicated (P-006 lesson: one place or the views drift).
+- All three session views (`ReviewView`, `CombinedSessionView`,
+  `KanjiCombinedSessionView`) share the wiring via
+  `useReviewSessionKeys` (P-006) and each own a `showAnswer` toggle.
+- Cards already receive the level entry as a prop (`levelsInfo`/
+  `level`), so the bar needs no new data plumbing: `TermCard` renders
+  `.points` ("nivel:X") from it; `WriteKanjiCard` has its own `.term
+  write` layout (not TermCard-based) and renders the level badge
+  separately.
+- History accumulates only from deploy onward; the 3-wrong-streak
+  auto-hint needs ≥3 graded answers post-launch before it triggers.
+
+**Design — Part A: last-5-answers tracking:**
+- History rides INSIDE the level entry: `{ level, nextDate, history }`
+  where `history` is an array of the raw button values (`-2`, `-1`, `0`,
+  `1`), oldest first, capped at the last 5 (append + slice(-5)). Storing
+  raw buttons (not derived colors) keeps the color rules changeable later
+  without data migration.
+- What counts as what: `> 0` → green, `<= 0` → red. "Ya casi" (0) counts
+  as incorrect — it never advances the SRS, which is exactly the "not
+  memorizing" signal the bar exists to show. (open question below)
+- Skip/continue (`null`) does NOT append — the user didn't answer.
+- Display: `AnswerHistoryBar` renders 5 slots, oldest → newest left to
+  right (the trend reads like a sentence), hollow slot for missing
+  entries. Renders only when the entry has a history (old terms stay
+  clean).
+
+**Design — Part B: partial answer reveal:**
+- Hint rule (proposed): multi-word answer → reveal the first word;
+  single-word answer → reveal the first `ceil(25%)` characters, minimum
+  1. One shared `getAnswerHint(answerText)` util so every card computes
+  identically.
+- Display (proposed): render the full answer with the unrevealed remainder
+  blurred (CSS `filter: blur`) — keeps position context and teases the
+  rest, better than truncating to "primer…". (open question below)
+- Reveal flow (proposed two-stage): the reveal action (Space / click)
+  cycles `hidden → hint → full → hidden` for hint-eligible terms, and
+  `hidden → full → hidden` for everything else — so the existing reveal
+  keeps "show the whole answer" for normal terms, and hard terms get the
+  hint as an intermediate scaffold: see a fragment, try to recall the
+  rest, then full reveal. State machine shared by the three views via a
+  new `useAnswerReveal(isEligible)` hook; `useReviewSessionKeys`' reveal
+  binding calls `cycleReveal`. (open question below)
+- Eligibility: `hasFailingStreak(history, 3)` — the last 3 recorded
+  answers are all `<= 0`. Derived from history at render time; nothing
+  extra is written at answer time.
+- Scope: hint applies to words (japanese/spanish) and kanji recognize.
+  Kanji write is excluded initially — a "partial kanji" has no obvious
+  meaning (stroke count? radical?).
+
+**Plan:**
+
+Part A — history tracking + bar:
+
+- [ ] A1 `sessionUtils.js`: extend
+  `getNextLevelInfo(currentLevel, button, previousEntry)` to also return
+  `history` — new `recordAnswer` behavior: append the raw button value to
+  the previous entry's history, cap at 5, tolerate absent history (old
+  entries). This is the ONLY place answer history is computed.
+- [ ] A2 Refactor `ReviewView.getNewPoints` to delegate to
+  `getNextLevelInfo` (delete the mirrored math and the dead `diffHours`).
+  Before merging, diff the outputs of both implementations on
+  -1/-2/0/1 × several levels — they must be identical (12h for wrong,
+  `levelToHours(level-1)` for 0, `levelToHours(level)` for 1,
+  `normalizeDate`, `getNewLevel` clamps).
+- [ ] A3 Verify consumers tolerate the extra key: everything reading
+  `{direction}_terms_levels` only uses `.level`/`.nextDate` (cards,
+  `NextButton`/`getShortTime`, availability checks, SessionControls
+  counters) — grep-verify, nothing selects on shape.
+- [ ] A4 New `AnswerHistoryBar` component (in `LearnScreen/`, next to
+  `TermCard`): 5 squares from the entry's history, green/red per the
+  `> 0` rule, hollow for missing, renders nothing without history. Render
+  inside `TermCard`'s `.term` (before the `.points` badge) and inside
+  `WriteKanjiCard`'s `.term write` (same component — no drift).
+- [ ] A5 CSS: `.answerHistoryBar` styles in `Main.scss` next to the
+  `.termCard` styles (square ~10px, gap, green/red/hollow variants).
+- [ ] A6 Unit tests (new `sessionUtils.test.js`, following
+  `termSelection.test.js`): history append + 5 cap + absent-history
+  tolerance; `<= 0 → red` classification; 3-streak eligibility helper
+  (B2, write it here too).
+- [ ] A7 Manual: grade terms in all three views — bar fills in order,
+  survives the combined-session cache syncs, skip/continue does not
+  append, old terms (no history) show no bar, numpad/main keys and mouse
+  produce the same entries.
+
+Part B — partial reveal:
+
+- [ ] B1 `getAnswerHint(answerText)` in `sessionUtils.js` (or a small
+  `hintUtils.js`): the first-word / 25%-chars rule, min 1 char. Unit
+  tests: multi-word, single short word, long sentence, empty string.
+- [ ] B2 `hasFailingStreak(history, 3)` (written with A6) + eligibility
+  computed in the three views:
+  `hasFailingStreak(levels[currentTermId]?.history)`.
+- [ ] B3 New `useAnswerReveal(isEligible)` hook (hooks/): the
+  `hidden → hint → full → hidden` state machine (non-eligible terms skip
+  the hint state). Wire into the three views replacing the bare
+  `showAnswer` toggle; `useReviewSessionKeys`' `onReveal` calls
+  `cycleReveal` — key and mouse go through the same cycle.
+- [ ] B4 Cards: `TermCard`/`CardAnswerSection` accept the reveal state —
+  `hint` renders `CardAnswerSection` with the partial answer (revealed
+  part normal, remainder blurred), `full` renders today's output. Cards
+  need the raw answer STRING for the hint (NormalTermCard has it before
+  wrapping into elements — pass it down as a new prop). Recognize kanji:
+  same (meaning string). Write mode: no hint state (stays
+  hidden/full via the same hook with `isEligible: false` forced).
+- [ ] B5 CSS: hint display styling (blur strength/transition) in
+  `Main.scss`.
+- [ ] B6 Manual: force the streak (answer a term wrong 3× across
+  sessions), confirm the hint appears on first reveal and full on second;
+  confirm non-streak terms behave exactly as today (single reveal); the
+  already-seen continue path is unaffected.
+
+**Open questions / risks:**
+- Does 0 ("Ya casi") count as incorrect (red)? Recommended yes — it never
+  advances the SRS, and a word always answered "ya casi" IS the target
+  audience of this feature. Alternative: a yellow middle state (storing
+  raw buttons keeps this open — only the display rule changes).
+- Hint granularity: first-word vs percentage vs combined (proposed
+  combined). Spanish direction trap: first word may be an article
+  ("el/la/un") — a useless hint; if that bites, skip articles when
+  picking the revealed word.
+- Blur-remainder vs truncated string for the hint display (blur
+  proposed — position context + teaser).
+- Two-stage reveal (proposed) vs hint visible on the QUESTION side for
+  eligible terms: the latter scaffolds before the recall attempt but
+  spoils it; the former keeps the question side honest. The learner's
+  "reveal keeps revealing the whole answer" phrasing fits the two-stage
+  reading.
+- History only accumulates post-launch: expect a quiet ramp-up (no bars,
+  no auto-hints) until terms accumulate ≥1 / ≥3 graded answers.
+- If the `ReviewView` split (refactor Phase 3) lands mid-work, A2's
+  delegation to `getNextLevelInfo` shrinks what has to move — do A2
+  early for exactly that reason.
+
+**Work order:** A1 → A2 → A3 → A4+A5 → A6 → A7 → B1 → B2 → B3 → B4 → B5 →
+B6. One concern per commit, manual flow test after each part, `npm run
+build` as the safety net.
+
 
